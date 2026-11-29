@@ -59,20 +59,27 @@ class TrainingResult:
     best: EvalRow
 
 
-def evaluate(population: Population, flappy: FlappyConfig, seeds: Iterable[int]) -> list[int]:
-    """Passierte Rohre je Seed. Ohne passende Regel wird nicht gesprungen."""
+def play_greedy(population: Population, flappy: FlappyConfig, seed: int) -> tuple[int, list[str]]:
+    """Eine Episode ohne Lernen: passierte Rohre und die Zustände aller Entscheidungen.
+
+    Ohne passende Regel wird nicht gesprungen.
+    """
+    env = FlappyEnv(np.random.default_rng(seed), flappy)
     actions: dict[str, int] = {}  # die Population ist fest, also je Zustand einmal rechnen
-    results = []
-    for seed in seeds:
-        env = FlappyEnv(np.random.default_rng(seed), flappy)
-        while not (env.crashed or env.truncated):
-            state = env.observe()
-            if state not in actions:
-                action = exploit_action(population, state, env.num_actions)
-                actions[state] = 0 if action is None else action
-            env.execute(actions[state])
-        results.append(env.pipes_passed)
-    return results
+    states = []
+    while not (env.crashed or env.truncated):
+        state = env.observe()
+        states.append(state)
+        if state not in actions:
+            action = exploit_action(population, state, env.num_actions)
+            actions[state] = 0 if action is None else action
+        env.execute(actions[state])
+    return env.pipes_passed, states
+
+
+def evaluate(population: Population, flappy: FlappyConfig, seeds: Iterable[int]) -> list[int]:
+    """Passierte Rohre je Seed."""
+    return [play_greedy(population, flappy, seed)[0] for seed in seeds]
 
 
 def random_agent_pipes(flappy: FlappyConfig, seeds: Iterable[int]) -> list[int]:
