@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "create-viz": {
+      "source": "anthropics/knowledge-work-plugins",
+      "commit": "5e504ae11498f2b8daa30d86b7dab97b2ecd8092",
+      "sourceType": "github",
+      "skillPath": "data/skills/create-viz/SKILL.md",
+      "computedHash": "5fb839a14d8a38d2516fcfc749026cf80c2ec04526754f9059f280f29e926707"
+    },
+    "matplotlib": {
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "commit": "c21d13b3cc2894680229ba9959a53281acb9200e",
+      "sourceType": "github",
+      "skillPath": "skills/matplotlib/SKILL.md",
+      "computedHash": "d158b5acb8d907abbeea88f2b32914d88a07ac212b5396a8ba50f5082e971c97"
+    }
+  }
+}
