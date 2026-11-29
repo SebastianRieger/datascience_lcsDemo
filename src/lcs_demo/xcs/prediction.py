@@ -22,6 +22,15 @@ def generate_prediction_array(
     return prediction_array
 
 
+def greedy_action(prediction_array: list[float | None]) -> int | None:
+    """Aktion mit der höchsten Vorhersage; None, wenn es keine Vorhersage gibt.
+
+    Bei Gleichstand gewinnt die kleinste Aktionsnummer.
+    """
+    available = {a: p for a, p in enumerate(prediction_array) if p is not None}
+    return max(available, key=lambda action: available[action]) if available else None
+
+
 def select_action(
     prediction_array: list[float | None],
     explore: bool,
@@ -30,12 +39,15 @@ def select_action(
 ) -> tuple[int, bool]:
     """Butz & Wilson, SELECT ACTION: zufällig (Exploration) oder die höchste Vorhersage.
 
-    Gibt (Aktion, zufällig gewählt) zurück. Bei Gleichstand gewinnt die kleinste Aktion.
+    Gibt (Aktion, zufällig gewählt) zurück.
     """
-    available = {a: p for a, p in enumerate(prediction_array) if p is not None}
     if explore and rng.random() < config.p_explr:
-        return int(rng.choice(list(available))), True
-    return max(available, key=lambda action: available[action]), False
+        available = [a for a, p in enumerate(prediction_array) if p is not None]
+        return int(rng.choice(available)), True
+    best = greedy_action(prediction_array)
+    if best is None:
+        raise ValueError("Leeres Prediction Array: Das Match Set hat keine Regeln.")
+    return best, False
 
 
 def generate_action_set(match_set: list[Classifier], action: int) -> list[Classifier]:
