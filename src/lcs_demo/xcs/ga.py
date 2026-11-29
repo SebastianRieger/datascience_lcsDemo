@@ -56,7 +56,10 @@ def insert_offspring(
     """
     subsumer = None
     if config.do_GA_subsumption:
-        subsumer = next((p for p in parents if does_subsume(p, child, config)), None)
+        # Ein Elternteil, den die Deletion schon entfernt hat, kann nichts mehr aufnehmen.
+        subsumer = next(
+            (p for p in parents if p in population and does_subsume(p, child, config)), None
+        )
     if subsumer is None:
         insert_in_population(population, child)
     else:

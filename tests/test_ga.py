@@ -86,3 +86,13 @@ def test_ga_respects_population_limit() -> None:
     population = [parent]
     run_ga([parent], "010", population, 2, 26, Config(N=4, mu=1.0), rng())
     assert sum(cl.numerosity for cl in population) <= 4
+
+
+def test_deleted_parent_cannot_subsume() -> None:
+    deleted = make_classifier("##", experience=21, error=1.0)  # nicht mehr in [P]
+    population = [make_classifier("11")]
+    subsumed = insert_offspring(
+        make_classifier("01"), (deleted, deleted), population, Config(N=400), rng()
+    )
+    assert not subsumed
+    assert [cl.condition for cl in population] == ["11", "01"]
