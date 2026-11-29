@@ -1,0 +1,136 @@
+"""Training und Bewertung von XCS in der Flappy-Umgebung, ohne Oberfläche."""
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+
+import numpy as np
+
+from lcs_demo.env.flappy import FlappyEnv
+from lcs_demo.env.flappy_config import FlappyConfig
+from lcs_demo.xcs.agent import Learner, exploit_action, run_step
+from lcs_demo.xcs.config import Config
+from lcs_demo.xcs.population import Population
+from lcs_demo.xcs.stats import hash_share, mean_error
+
+VALIDATION_SEEDS = range(1000, 1010)  # zur Auswahl der besten Population
+TEST_SEEDS = range(2000, 2020)  # nur für die Abnahme
+
+
+@dataclass(frozen=True)
+class TrainingSpec:
+    config: Config
+    flappy: FlappyConfig
+    decisions: int = 200_000  # Trainingsbudget je Seed
+    eval_every: int = 10_000
+    eval_seeds: Sequence[int] = VALIDATION_SEEDS
+
+
+@dataclass(frozen=True)
+class EpisodeRow:
+    """Eine Trainingsepisode (mit Exploration)."""
+
+    seed: int
+    episode: int
+    pipes: int
+    population_size: int  # Makro-Classifier
+    mean_error: float
+    hash_share: float
+    decisions: int  # Entscheidungen seit Trainingsbeginn
+
+
+@dataclass(frozen=True)
+class EvalRow:
+    """Bewertung ohne Lernen und ohne Exploration."""
+
+    seed: int
+    decisions: int
+    episode: int
+    mean_pipes: float
+    macro_classifiers: int
+    micro_classifiers: int
+
+
+@dataclass
+class TrainingResult:
+    episodes: list[EpisodeRow]
+    evaluations: list[EvalRow]
+    learner: Learner  # Stand am Ende
+    best_learner: Learner  # Stand der besten Bewertung
+    best: EvalRow
+
+
+def evaluate(population: Population, flappy: FlappyConfig, seeds: Iterable[int]) -> list[int]:
+    """Passierte Rohre je Seed. Ohne passende Regel wird nicht gesprungen."""
+    actions: dict[str, int] = {}  # die Population ist fest, also je Zustand einmal rechnen
+    results = []
+    for seed in seeds:
+        env = FlappyEnv(np.random.default_rng(seed), flappy)
+        while not (env.crashed or env.truncated):
+            state = env.observe()
+            if state not in actions:
+                action = exploit_action(population, state, env.num_actions)
+                actions[state] = 0 if action is None else action
+            env.execute(actions[state])
+        results.append(env.pipes_passed)
+    return results
+
+
+def random_agent_pipes(flappy: FlappyConfig, seeds: Iterable[int]) -> list[int]:
+    """Vergleich ohne Lernen: springt bei jeder Entscheidung mit Wahrscheinlichkeit 0,5."""
+    results = []
+    for seed in seeds:
+        rng = np.random.default_rng(seed)
+        env = FlappyEnv(rng, flappy)
+        while not (env.crashed or env.truncated):
+            env.execute(int(rng.integers(0, 2)))
+        results.append(env.pipes_passed)
+    return results
+
+
+def train(seed: int, spec: TrainingSpec) -> TrainingResult:
+    rng = np.random.default_rng(seed)
+    env = FlappyEnv(rng, spec.flappy)
+    learner = Learner()
+    episodes: list[EpisodeRow] = []
+    evaluations: list[EvalRow] = []
+    best: EvalRow | None = None
+    best_learner = Learner()
+
+    for decision in range(1, spec.decisions + 1):
+        run_step(learner, env, spec.config, rng, explore=True)
+        if env.end_of_problem() or env.truncated:
+            episodes.append(
+                EpisodeRow(
+                    seed,
+                    len(episodes) + 1,
+                    env.pipes_passed,
+                    len(learner.population),
+                    mean_error(learner.population),
+                    hash_share(learner.population),
+                    decision,
+                )
+            )
+            learner.previous = None  # an der Rohrgrenze gibt es kein Abschluss-Update
+            env.reset()
+
+        if decision % spec.eval_every == 0:
+            pipes = evaluate(learner.population, spec.flappy, spec.eval_seeds)
+            row = EvalRow(
+                seed,
+                decision,
+                len(episodes),
+                sum(pipes) / len(pipes),
+                len(learner.population),
+                sum(cl.numerosity for cl in learner.population),
+            )
+            evaluations.append(row)
+            if best is None or (row.mean_pipes, -row.macro_classifiers) > (
+                best.mean_pipes,
+                -best.macro_classifiers,
+            ):
+                best = row
+                best_learner = Learner([cl.copy() for cl in learner.population], learner.time)
+
+    if best is None:
+        raise ValueError("Budget kleiner als eval_every: keine Bewertung durchgeführt.")
+    return TrainingResult(episodes, evaluations, learner, best_learner, best)
