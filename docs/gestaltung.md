@@ -51,17 +51,21 @@ den Modusnamen, 24 px für den Zustand. In der Umsetzung stehen alle Zahlen in f
 ```
 Gelernte Regeln                                    20 Regeln genügen für das Verhalten
 
-  Unter der Mitte                  → springen          erwarteter Payoff 306
-  Unter der Lücke                  → nicht springen    erwarteter Payoff 199
-  Also: Unter der Lücke ist Springen mehr wert, der Agent springt.
+  Untere Lückenhälfte      → springen          erwarteter Payoff 321
+  Unter der Mitte          → springen          erwarteter Payoff 306
+  Unter der Lücke          → nicht springen    erwarteter Payoff 199
 
-  Untere Lückenhälfte              → springen          erwarteter Payoff 321
+  Beispiel: unter der Lücke · fällt schnell · Rohr nah
+  Alle passenden Regeln zusammen:   springen 277   |   nicht springen 243   → springen
 
   [M] alle 20 Regeln
 ```
 
-Eine Regel ist kein Befehl, sie sagt einen Payoff voraus. Deshalb stehen Regeln paarweise
-mit ihrer Vorhersage da.
+Eine Regel ist kein Befehl, sie sagt einen Payoff voraus. Entschieden wird erst im
+Prediction Array über **alle** passenden Regeln. Deshalb steht unter den Einzelregeln ein
+vollständig gerechnetes Beispiel. Einzelne Regeln dürfen nicht gegeneinander aufgerechnet
+werden: 306 gegen 199 klingt deutlich, im Prediction Array liegen die beiden Aktionen
+unter der Lücke nur 8 bis 34 Punkte auseinander.
 
 ## Fazit-Folie (Inhalt bitte abstimmen)
 
