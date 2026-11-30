@@ -151,3 +151,25 @@ beiden Aktionen vorkommen; die Anzeige muss p mitzeigen.
 Die Messungen mit Q-Tabelle, „XCS ohne Verallgemeinerung“, ohne Action-Set-Subsumption und
 epsilon_0 = 1 stammen aus Wegwerf-Skripten, die nicht im Repository liegen. Sie sind aus dem
 Repository nicht reproduzierbar.
+
+## Vierte Runde (30.11.2026): Suche nach stabilem Lernen
+
+Vor der Messung festgelegt (Commits `f8aa58d`, `902b2b6`). Seeds 0–4, 200.000
+Entscheidungen. **Stabil** = ein Seed erreicht an allen letzten 10 Bewertungspunkten ≥ 50.
+
+| Variante (auf Basis M1) | stabile Seeds | Seeds ≥ 50 am Ende | Bewertungen ≥ 50 gesamt | zweite Hälfte |
+|---|---|---|---|---|
+| M1 (Vergleich) | 0/5 | 0/5 | 11 % | 4 % |
+| S1 `epsilon_0 = 50` | 0/5 | 0/5 | 1 % | 0 % |
+| S2 `p_explr = 0.1` | 0/5 | 1/5 | 20 % | 24 % |
+| S3 ab der Hälfte ohne GA und Exploration | 0/5 | 0/5 | 15 % | 12 % |
+| S4 S2 und S3 | 0/5 | 1/5 | 12 % | 8 % |
+
+**Ergebnis: Keine Variante lernt stabil.** `assets/pretrained.json` bleibt unverändert.
+
+- S1 widerlegt die Vermutung, ein größeres epsilon_0 helfe: Die Population fällt auf 2 bis 6
+  Regeln zusammen.
+- Auch **ohne GA und ohne Exploration** (S3, S4) schwankt die Politik weiter. Umbau der
+  Regeln ist also nicht die alleinige Ursache; die laufenden Parameter-Updates genügen.
+- Vermutung, nicht belegt: Weil die 6 Bits den Zustand vergröbern, hängen die Vorhersagen
+  davon ab, welche Situationen zuletzt auftraten, und die gierige Wahl kippt.
