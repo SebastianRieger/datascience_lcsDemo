@@ -33,8 +33,8 @@ def test_jump_block_comes_first_and_is_sorted_by_fitness() -> None:
     jump, stay = match_blocks(trace_of(POPULATION))
     assert (jump.action, stay.action) == (1, 0)
     assert jump.chosen and not stay.chosen
-    assert [row.numerosity for row in jump.rows] == [6, 5, 4]
-    assert jump.rest is not None and jump.rest.count == 3 and stay.rest is None
+    assert [row.numerosity for row in jump.rows] == [6, 5]
+    assert jump.rest is not None and jump.rest.count == 4 and stay.rest is None
 
 
 def test_rest_row_keeps_prediction_array_reproducible() -> None:

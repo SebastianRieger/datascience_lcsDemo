@@ -26,6 +26,17 @@ MORE_CHANGED = "+ {count} geändert"
 UPDATE_PREVIOUS = "Update im vorigen Action Set"
 UPDATE_CURRENT = "Update im aktuellen Action Set (Episodenende)"
 STEP_HINT = "Leertaste: eine Entscheidung lernen"
+STAGE_HINTS = {
+    2: "Leertaste: passende Regeln zeigen",
+    3: "Leertaste: Vorhersage und Aktion",
+    4: "Leertaste: Reward und Update",
+    5: "Leertaste: genetischer Algorithmus",
+}
+NEXT_DECISION = "Leertaste: nächste Entscheidung"
+NO_UPDATE = "Noch kein Update: gelernt wird bei der nächsten Entscheidung."
+LEGEND_VALUES = "p = erwarteter Payoff · ε = mittlerer Fehler · F = Verlässlichkeit · num = Kopien"
+LEGEND_SETS = "Match Set: alle passenden Regeln  ·  Action Set: Regeln der gewählten Aktion"
+LEGEND_ARRAY = "Prediction Array: vorhergesagter Payoff je Aktion"
 CRASHED = "Absturz. Die nächste Entscheidung beginnt eine neue Episode."
 COVERING = "Covering: {count} neue Regeln für „{actions}“"
 COVERING_ONE = "Covering: 1 neue Regel für „{actions}“"
@@ -67,13 +78,13 @@ SAVED = "Gespeichert: {path}"
 LOAD_ERROR = "Population nicht gefunden oder defekt: {detail}"
 
 # Vortragsmodus
-PROGRESS = "Vortrag {step}/5"
+PROGRESS = "Vortrag {step}/6"
 
 # Hilfe: Taste und Wirkung
 HELP_TITLE = "Tasten"
 HELP = (
     ("1 / 2 / 3", "Zufallsagent / Schrittmodus / trainierter Agent"),
-    ("Leertaste", "Schrittmodus: ein Lernschritt. Sonst: Pause"),
+    ("Leertaste", "Schrittmodus: nächster Teilschritt. Sonst: Pause"),
     ("V", "Vortragsmodus ein/aus"),
     ("→ / ←", "Vortragsmodus: nächster / voriger Schritt"),
     ("R", "Reset"),
@@ -82,6 +93,7 @@ HELP = (
     ("T", "im Hintergrund trainieren / abbrechen"),
     ("S", "Population als JSON speichern"),
     ("G", "gelernte Regeln"),
+    ("B", "Zustandsbits erklären"),
     ("M", "Match Set bzw. alle Regeln aufklappen"),
     ("↑ / ↓", "aufgeklappte Liste blättern"),
     ("P", "Schrittmodus mit vorbereiteter Population"),
@@ -95,10 +107,12 @@ RULES_TITLE = "Gelernte Regeln"
 RULES_ENOUGH = "{count} Regeln genügen für dieses Verhalten"
 RULES_PAYOFF = "erwarteter Payoff {value}"
 RULES_EXAMPLE = "Beispiel: {state}"
-RULES_ALL_TOGETHER = "Alle passenden Regeln zusammen (Prediction Array):"
+RULES_ALL_TOGETHER = "Alle passenden Regeln stimmen mit. Mehr Fitness, mehr Gewicht:"
+RULES_VOTE = "sagt {value}"
+RULES_WEIGHT = "Gewicht {value} %"
 RULES_EXPAND = "[M] alle {count} Regeln"
 RULES_SHOWN = "Regeln {first}–{last} von {count}  ·  ↑↓ blättern"
-RULES_NOTE = "Eine Regel sagt einen Payoff voraus. Entschieden wird über alle passenden Regeln."
+RULES_NOTE = "Eine Regel allein entscheidet nicht: Je Aktion zählt der gewichtete Mittelwert."
 
 # Fazit
 SUMMARY_TITLE = "Fazit"
@@ -125,3 +139,25 @@ NN_WEAKNESSES = (
     "Entscheidungen schwer nachvollziehbar",
     "Braucht viele Daten und Rechenzeit",
 )
+
+# Zustandsbits
+BITS_TITLE = "Zustandsbits"
+BITS_INTRO = "Jedes Bit ist eine Ja/Nein-Frage (1 = ja)."
+BIT = "Bit {number}"
+YES = "ja"
+NO = "nein"
+BIT_QUESTIONS = (
+    ("Unter der Oberkante der Lücke?", "obere Linie"),
+    ("Unter der Mitte der Lücke?", "mittlere Linie"),
+    ("Unter der Unterkante der Lücke?", "untere Linie"),
+    ("Fällt der Vogel?", "Geschwindigkeit über 0"),
+    ("Fällt er schnell?", "Geschwindigkeit über {fast}"),
+    ("Ist das Rohr nah?", "Abstand unter {near}"),
+)
+BITS_MEASURED = "Gemessen"
+BITS_BELOW = "{value} Pixel unter der Lückenmitte"
+BITS_ABOVE = "{value} Pixel über der Lückenmitte"
+BITS_VELOCITY = "Geschwindigkeit {value} Pixel je Frame (positiv = nach unten)"
+BITS_DISTANCE = "Abstand zum Rohr {value} Pixel"
+BITS_RULES = "In Regeln heißt # „egal“:  #1#### = unter der Mitte  ·  1#0### = in der Lücke"
+BITS_COUNT = "Möglich sind 4 Höhen × 3 Bewegungen × 2 Abstände = 24 Zustände."

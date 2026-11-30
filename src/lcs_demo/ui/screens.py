@@ -4,11 +4,17 @@ from lcs_demo import style
 from lcs_demo.env.encoding import describe_state
 from lcs_demo.ui import texts
 from lcs_demo.ui.canvas import Canvas
-from lcs_demo.ui.controller import EXPANDED_ROWS, Demo, Mode, Screen
+from lcs_demo.ui.controller import (
+    EXPANDED_ROWS,
+    PRESENTATION_STEPS,
+    Demo,
+    Mode,
+    Screen,
+)
 from lcs_demo.ui.curve import draw_curve
-from lcs_demo.ui.panel import draw_panel
+from lcs_demo.ui.panel import draw_bits, draw_panel
 from lcs_demo.ui.playfield import draw_playfield
-from lcs_demo.ui.view_model import RulesView, condition_text, number
+from lcs_demo.ui.view_model import ActionBlock, RulesView, condition_text, number
 from lcs_demo.xcs.classifier import Classifier
 
 MODE_TITLES = {
@@ -27,6 +33,9 @@ def draw(canvas: Canvas, demo: Demo) -> None:
         _draw_rules(canvas, demo)
     elif demo.screen is Screen.SUMMARY:
         _draw_summary(canvas)
+    elif demo.screen is Screen.BITS:
+        draw_playfield(canvas, demo.snapshot, demo.session.env.config, bit_numbers=True)
+        draw_bits(canvas, demo)
     else:
         draw_playfield(canvas, demo.snapshot, demo.session.env.config)
         draw_panel(canvas, demo)
@@ -39,6 +48,7 @@ def _draw_header(canvas: Canvas, demo: Demo) -> None:
         Screen.HELP: texts.HELP_TITLE,
         Screen.RULES: texts.RULES_TITLE,
         Screen.SUMMARY: texts.SUMMARY_TITLE,
+        Screen.BITS: texts.BITS_TITLE,
     }[demo.screen]
     if demo.screen is Screen.MAIN and demo.prepared and demo.mode is Mode.STEP:
         title = f"{title}  ·  {texts.PREPARED}"
@@ -54,10 +64,10 @@ def _draw_header(canvas: Canvas, demo: Demo) -> None:
             parts.append(texts.PAUSED if demo.paused else texts.SPEED.format(speed=speed))
         canvas.text(16 + width + 28, 15, "  ·  ".join(parts), color=style.TEXT_MUTED)
     if demo.presentation_step is not None:
-        for index in range(5):
+        for index in range(PRESENTATION_STEPS):
             active = index + 1 == demo.presentation_step
             canvas.circle(
-                1040 + index * 24,
+                1016 + index * 24,
                 26,
                 7,
                 style.AGENT if active else style.TEXT_MUTED,
@@ -69,7 +79,7 @@ def _draw_header(canvas: Canvas, demo: Demo) -> None:
 
 def _draw_help(canvas: Canvas) -> None:
     for index, (key, effect) in enumerate(texts.HELP):
-        y = 72 + index * 39
+        y = 70 + index * 37
         canvas.text(160, y, key, "mono", 22)
         canvas.text(380, y, effect, size=22)
 
@@ -97,24 +107,38 @@ def _draw_rules(canvas: Canvas, demo: Demo) -> None:
         return
     for index, rule in enumerate(view.featured):
         _rule_line(canvas, 128 + index * 56, rule, 22)
-    canvas.line((64, 308), (1216, 308), style.GRID, 2)
+    canvas.line((64, 290), (1216, 290), style.GRID, 2)
     state = describe_state(view.example_state)
-    canvas.text(64, 332, texts.RULES_EXAMPLE.format(state=state), "bold", 22)
-    canvas.text(64, 376, texts.RULES_ALL_TOGETHER, size=20)
-    for slot, action in enumerate((1, 0)):
-        left = 64 + slot * 372
-        chosen = action == view.example_action
-        canvas.rect(
-            left, 416, 352, 52, style.AGENT if chosen else style.TEXT_MUTED,
-            line=0 if chosen else 2,
-        )
-        color = style.BACKGROUND if chosen else style.TEXT
-        canvas.text(left + 16, 428, texts.ACTIONS[action], "bold", 22, color)
-        value = view.example_predictions[action]
-        shown_value = "–" if value is None else number(value)
-        canvas.text(left + 336, 428, shown_value, "mono", 22, color, anchor="topright")
-    canvas.text(64, 520, texts.RULES_NOTE, color=style.TEXT_MUTED)
-    canvas.text(64, 560, texts.RULES_EXPAND.format(count=len(view.rules)), color=style.TEXT_MUTED)
+    canvas.text(64, 308, texts.RULES_EXAMPLE.format(state=state), "bold", 22)
+    canvas.text(64, 346, texts.RULES_ALL_TOGETHER, size=20)
+    for slot, block in enumerate(view.example_blocks):
+        _draw_votes(canvas, 64 + slot * 596, block, view.example_predictions[block.action])
+    canvas.text(64, 600, texts.RULES_NOTE, color=style.TEXT_MUTED)
+    canvas.text(64, 640, texts.RULES_EXPAND.format(count=len(view.rules)), color=style.TEXT_MUTED)
+
+
+def _draw_votes(canvas: Canvas, left: float, block: ActionBlock, value: float | None) -> None:
+    """Eine Aktion: ihr Wert und darunter die Regeln, aus denen er entsteht."""
+    color = style.BACKGROUND if block.chosen else style.TEXT
+    canvas.rect(
+        left, 384, 556, 52, style.AGENT if block.chosen else style.TEXT_MUTED,
+        line=0 if block.chosen else 2,
+    )
+    canvas.text(left + 16, 396, texts.ACTIONS[block.action], "bold", 22, color)
+    shown = "–" if value is None else number(value)
+    canvas.text(left + 540, 396, shown, "mono", 22, color, anchor="topright")
+    total = sum(row.fitness for row in block.rows) + (block.rest.fitness if block.rest else 0)
+    lines = [(row.condition, "mono", row.prediction, row.fitness) for row in block.rows]
+    if block.rest:
+        label = texts.REST.format(count=block.rest.count)
+        lines.append((label, "sans", block.rest.prediction, block.rest.fitness))
+    for index, (label, font, prediction, fitness) in enumerate(lines):
+        y = 450 + index * 32
+        canvas.text(left + 16, y, label, font, max_width=270)
+        vote = texts.RULES_VOTE.format(value=number(prediction))
+        canvas.text(left + 390, y, vote, anchor="topright")
+        weight = texts.RULES_WEIGHT.format(value=number(100 * fitness / total))
+        canvas.text(left + 540, y, weight, color=style.TEXT_MUTED, anchor="topright")
 
 
 def _draw_summary(canvas: Canvas) -> None:

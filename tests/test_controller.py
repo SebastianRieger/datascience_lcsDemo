@@ -46,7 +46,7 @@ def test_space_makes_exactly_one_learning_step(tmp_path: Path) -> None:
 def test_snapshot_belongs_to_the_shown_state(tmp_path: Path) -> None:
     d = demo(tmp_path)
     d.handle(Command.MODE_STEP)
-    for _ in range(5):
+    for _ in range(20):
         d.handle(Command.SPACE)
         assert d.trace is not None
         assert (d.snapshot.bird_velocity > 0) == (d.trace.situation[3] == "1")
@@ -83,6 +83,7 @@ def test_presentation_steps_start_identically(tmp_path: Path) -> None:
     d.handle(Command.PRESENTATION)
     assert (d.presentation_step, d.mode) == (1, Mode.RANDOM)
     d.handle(Command.NEXT)
+    d.handle(Command.NEXT)
     assert (d.mode, d.prepared, d.seed) == (Mode.STEP, True, PREPARED_SEED)
     first = (d.snapshot, population(d))
     d.handle(Command.SPACE)
@@ -96,12 +97,12 @@ def test_presentation_steps_start_identically(tmp_path: Path) -> None:
 def test_presentation_ends_with_rules_and_summary(tmp_path: Path) -> None:
     d = demo(tmp_path)
     d.handle(Command.PRESENTATION)
-    for _ in range(3):
+    for _ in range(4):
         d.handle(Command.NEXT)
     assert d.screen is Screen.RULES
     d.handle(Command.NEXT)
     d.handle(Command.NEXT)
-    assert (d.presentation_step, d.screen) == (5, Screen.SUMMARY)
+    assert (d.presentation_step, d.screen) == (6, Screen.SUMMARY)
 
 
 def test_arrows_outside_presentation_do_nothing(tmp_path: Path) -> None:
@@ -114,7 +115,7 @@ def test_arrows_outside_presentation_do_nothing(tmp_path: Path) -> None:
 def test_space_on_summary_does_nothing(tmp_path: Path) -> None:
     d = demo(tmp_path)
     d.handle(Command.PRESENTATION)
-    for _ in range(4):
+    for _ in range(5):
         d.handle(Command.NEXT)
     before = (d.snapshot, d.paused, d.screen)
     d.handle(Command.SPACE)
@@ -135,6 +136,7 @@ def test_speed_is_limited(tmp_path: Path) -> None:
 def test_scroll_only_when_expanded(tmp_path: Path) -> None:
     d = demo(tmp_path)
     d.handle(Command.MODE_STEP)
+    d.handle(Command.SPACE)
     d.handle(Command.SPACE)
     d.handle(Command.EXPAND)
     for _ in range(500):

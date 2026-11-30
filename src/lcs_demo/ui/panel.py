@@ -1,5 +1,7 @@
 """Das Regelpanel rechts. Es zeigt nur, was Protokoll und view_model liefern."""
 
+from dataclasses import replace
+
 from lcs_demo import style
 from lcs_demo.env.encoding import describe_state
 from lcs_demo.ui import texts
@@ -10,6 +12,7 @@ from lcs_demo.ui.view_model import (
     ChangeRow,
     RuleRow,
     UpdateView,
+    bit_view,
     event_lines,
     match_blocks,
     number,
@@ -19,7 +22,7 @@ from lcs_demo.xcs.trace import StepTrace
 
 LEFT, RIGHT = 448, 1264
 ROW = 25
-TOP_RULES = 3  # Regeln je Aktion, bevor die Sammelzeile kommt
+TOP_RULES = 2  # Regeln je Aktion, bevor die Sammelzeile kommt
 COLUMNS = (("p", 650), ("ε", 706), ("F", 762), ("num", 814))
 
 
@@ -33,20 +36,35 @@ def draw_panel(canvas: Canvas, demo: Demo) -> None:
     if trace is None:
         canvas.text(LEFT, 100, texts.STEP_HINT, color=style.TEXT_MUTED)
         return
+    # Außerhalb des Schrittmodus ist immer alles sichtbar.
+    stage = demo.stage if demo.mode is Mode.STEP else 5
+    if stage < 2:
+        canvas.text(LEFT, 100, texts.STAGE_HINTS[2], color=style.TEXT_MUTED)
+        return
     _draw_header(canvas, demo, trace)
+    chosen = stage >= 3
     if demo.expanded:
-        _draw_expanded(canvas, demo, trace)
-        _draw_prediction_array(canvas, 482, trace)
+        _draw_expanded(canvas, demo, trace, chosen)
+        if chosen:
+            _draw_prediction_array(canvas, 482, trace)
         return
     y = 122.0
     for block in match_blocks(trace, TOP_RULES):
-        _draw_block(canvas, y, block)
+        _draw_block(canvas, y, block if chosen else replace(block, chosen=False))
         y += (TOP_RULES + 2) * ROW
-    _draw_prediction_array(canvas, y + 6, trace)
+    if chosen:
+        _draw_prediction_array(canvas, y + 6, trace)
     if demo.mode is Mode.STEP:
         _draw_learning(canvas, y + 52, demo, trace)
     else:
         canvas.text(LEFT, y + 60, f"{texts.PIPES}: {demo.pipes}", "bold", 22)
+        draw_legend(canvas, LEFT, y + 120)
+
+
+def draw_legend(canvas: Canvas, x: float, y: float) -> None:
+    """Die Fachbegriffe und Spalten in Alltagssprache."""
+    for index, line in enumerate((texts.LEGEND_VALUES, texts.LEGEND_SETS, texts.LEGEND_ARRAY)):
+        canvas.text(x, y + index * 28, line, color=style.TEXT_MUTED, max_width=RIGHT - x)
 
 
 def _draw_state(canvas: Canvas, state: str) -> None:
@@ -125,10 +143,12 @@ def _draw_block(canvas: Canvas, y: float, block: ActionBlock) -> None:
         )
 
 
-def _draw_expanded(canvas: Canvas, demo: Demo, trace: StepTrace) -> None:
+def _draw_expanded(canvas: Canvas, demo: Demo, trace: StepTrace, chosen: bool) -> None:
     """Das ganze Match Set als eine Liste mit Überschriften, blätterbar."""
     lines: list[tuple[ActionBlock, RuleRow | None]] = []
     for block in match_blocks(trace, None):
+        if not chosen:
+            block = replace(block, chosen=False)
         lines.append((block, None))
         lines += [(block, row) for row in block.rows]
     for index, (block, row) in enumerate(lines[demo.scroll : demo.scroll + EXPANDED_ROWS]):
@@ -192,22 +212,36 @@ def _draw_update(canvas: Canvas, y: float, view: UpdateView, rows: int) -> float
     return y
 
 
+def _draw_note(canvas: Canvas, y: float, note: str) -> float:
+    canvas.rect(LEFT - 8, y, 4, 22, style.BASELINE)
+    canvas.text(LEFT, y, note, "bold", color=style.BASELINE, max_width=RIGHT - LEFT)
+    return y + 24
+
+
 def _draw_learning(canvas: Canvas, y: float, demo: Demo, trace: StepTrace) -> None:
-    """Geänderte Werte (vorher → nachher) und Hinweise auf Covering, GA, Absturz."""
-    views = update_views(trace, demo.session.config.gamma)
-    notes = event_lines(trace) + ([demo.message] if demo.message else [])
+    """Je Stufe: Covering, dann Update (vorher → nachher), dann GA und Subsumption."""
+    events = event_lines(trace)
+    covering = 1 if trace.covered else 0
+    notes = events[:covering]
+    if demo.stage >= 4:
+        views = update_views(trace, demo.session.config.gamma)
+        if not views:
+            canvas.text(LEFT, y, texts.NO_UPDATE, color=style.TEXT_MUTED)
+            y += ROW
+        for view in views:
+            y = _draw_update(canvas, y, view, 1 if len(views) > 1 else TOP_RULES)
+        if demo.message:
+            notes.append(demo.message)
+    if demo.stage >= 5:
+        notes += events[covering:]
     if len(notes) > 3:
         notes = notes[:2] + ["  ·  ".join(notes[2:])]
-    rows = 1 if len(views) > 1 else 3 if len(notes) <= 2 else 2
-    if not views:
-        canvas.text(LEFT, y, texts.STEP_HINT, color=style.TEXT_MUTED)
-        y += ROW
-    for view in views:
-        y = _draw_update(canvas, y, view, rows)
     for note in notes:
-        canvas.rect(LEFT - 8, y, 4, 22, style.BASELINE)
-        canvas.text(LEFT, y, note, "bold", color=style.BASELINE, max_width=RIGHT - LEFT)
-        y += 24
+        y = _draw_note(canvas, y, note)
+    hint = texts.NEXT_DECISION
+    if demo.stage < demo.last_stage:
+        hint = texts.STAGE_HINTS[demo.stage + 1]
+    canvas.text(RIGHT, 554, hint, color=style.TEXT_MUTED, anchor="topright")
 
 
 def _draw_random(canvas: Canvas, demo: Demo) -> None:
@@ -234,3 +268,37 @@ def _draw_random(canvas: Canvas, demo: Demo) -> None:
         y = 300 + index * 44
         canvas.text(LEFT, y, label, "bold", 22)
         canvas.text(LEFT + 220, y, value, "mono", 22)
+
+
+def draw_bits(canvas: Canvas, demo: Demo) -> None:
+    """Die sechs Fragen mit ihrer Antwort und den Messwerten dahinter."""
+    flappy = demo.session.env.config
+    snapshot = demo.snapshot
+    view = bit_view(snapshot.bird_y, snapshot.bird_velocity, snapshot.pipes, flappy)
+    _draw_state(canvas, view.state)
+    canvas.text(LEFT, 100, texts.BITS_INTRO)
+    limits = {"fast": number(flappy.fast_fall_velocity), "near": number(flappy.near_distance)}
+    rows = zip(view.state, texts.BIT_QUESTIONS, strict=True)
+    for index, (bit, (question, seen)) in enumerate(rows):
+        y = 138 + index * 50
+        yes = bit == "1"
+        if yes:
+            # Grau, nicht Blau: Blau heißt in der Demo „vom Agenten gewählt“.
+            canvas.rect(LEFT - 8, y - 8, RIGHT - LEFT + 14, 44, style.GRID)
+        canvas.text(LEFT, y, texts.BIT.format(number=index + 1), "bold")
+        canvas.text(LEFT + 70, y - 4, bit, "mono", 24)
+        canvas.text(LEFT + 108, y, question, max_width=330)
+        canvas.text(LEFT + 452, y, seen.format(**limits), color=style.TEXT_MUTED, max_width=300)
+        canvas.text(RIGHT, y, texts.YES if yes else texts.NO, "bold", anchor="topright")
+    canvas.text(LEFT, 448, texts.BITS_MEASURED, "bold")
+    height = texts.BITS_BELOW if view.below_center > 0 else texts.BITS_ABOVE
+    lines = (
+        height.format(value=number(abs(view.below_center))),
+        texts.BITS_VELOCITY.format(value=number(view.velocity, 1)),
+        texts.BITS_DISTANCE.format(value=number(view.distance)),
+    )
+    for index, line in enumerate(lines):
+        canvas.text(LEFT, 478 + index * 28, line)
+    canvas.line((0, 582), (1280, 582), style.GRID, 2)
+    canvas.text(16, 602, texts.BITS_RULES)
+    canvas.text(16, 636, texts.BITS_COUNT, color=style.TEXT_MUTED)

@@ -1,0 +1,129 @@
+"""Verständlichkeit im Vortrag: Teilschritte, Lernkurve, Beispiel, Reihenfolge."""
+
+import os
+from pathlib import Path
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+
+import pygame
+import pytest
+from helpers import make_classifier
+
+from lcs_demo.ui import texts
+from lcs_demo.ui.canvas import Canvas
+from lcs_demo.ui.controller import Command, Demo, Mode, Screen
+from lcs_demo.ui.screens import draw
+from lcs_demo.ui.view_model import update_views
+from lcs_demo.xcs.trace import SetUpdate, StepTrace
+
+ASSETS = Path(__file__).parent.parent / "assets"
+pygame.font.init()
+
+
+def make_demo(tmp_path: Path) -> Demo:
+    return Demo(ASSETS / "pretrained.json", ASSETS / "training_curve.csv", tmp_path)
+
+
+def shown(demo: Demo) -> str:
+    canvas = Canvas(pygame.Surface((1280, 720)))
+    draw(canvas, demo)
+    return "\n".join(text for text, _ in canvas.texts)
+
+
+def test_space_reveals_one_stage_at_a_time(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.PREPARED)
+    start = demo.session.learner.time
+    demo.handle(Command.SPACE)
+    assert (demo.stage, demo.session.learner.time) == (1, start + 1)
+    assert f"{texts.MATCH_SET}  ·" not in shown(demo)
+    demo.handle(Command.SPACE)
+    assert f"{texts.MATCH_SET}  ·" in shown(demo)
+    assert texts.PREDICTION_ARRAY not in shown(demo).splitlines()
+    demo.handle(Command.SPACE)
+    assert texts.PREDICTION_ARRAY in shown(demo).splitlines()
+    demo.handle(Command.SPACE)
+    assert demo.stage == 4 and demo.session.learner.time == start + 1
+
+
+def test_ga_gets_its_own_stage_only_when_it_ran(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.PREPARED)
+    for _ in range(4):  # erste Entscheidung: noch kein Update, also kein GA
+        demo.handle(Command.SPACE)
+    assert demo.last_stage == 4
+    for _ in range(4):
+        demo.handle(Command.SPACE)
+    assert demo.last_stage == 5 and "GA ausgelöst" not in shown(demo)
+    demo.handle(Command.SPACE)
+    assert demo.stage == 5 and "GA ausgelöst" in shown(demo)
+
+
+@pytest.mark.parametrize(
+    ("command", "visible"),
+    [(Command.MODE_RANDOM, False), (Command.MODE_STEP, False), (Command.MODE_TRAINED, True)],
+)
+def test_curve_only_for_the_trained_agent(command: Command, visible: bool, tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(command)
+    assert (texts.CURVE_STORED in shown(demo)) is visible
+
+
+def test_save_message_stays_visible_without_curve(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.SAVE)
+    assert "Gespeichert: population_001.json" in shown(demo)
+
+
+def test_example_shows_both_sides_and_adds_up(tmp_path: Path) -> None:
+    view = make_demo(tmp_path).rules_view()
+    jump, stay = view.example_blocks
+    assert "11####" in [row.condition for row in jump.rows]
+    assert "111###" in [row.condition for row in stay.rows]
+    for block in view.example_blocks:
+        parts = [(row.prediction, row.fitness) for row in block.rows]
+        if block.rest:
+            parts.append((block.rest.prediction, block.rest.fitness))
+        total = sum(p * f for p, f in parts) / sum(f for _, f in parts)
+        assert total == pytest.approx(view.example_predictions[block.action])
+
+
+def test_presentation_explains_the_bits_second(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.PRESENTATION)
+    demo.handle(Command.NEXT)
+    assert (demo.presentation_step, demo.screen) == (2, Screen.BITS)
+    assert demo.session.env.observe() == "110101"
+    demo.handle(Command.NEXT)
+    assert (demo.mode, demo.prepared) == (Mode.STEP, True)
+    for _ in range(9):
+        demo.handle(Command.NEXT)
+    assert (demo.presentation_step, demo.screen) == (6, Screen.SUMMARY)
+
+
+def test_update_lists_the_fittest_rules_first() -> None:
+    weak = make_classifier("######", 1, prediction=0, fitness=0.01)
+    strong = make_classifier("1#####", 1, prediction=0, fitness=0.5)
+    changed = [(weak, make_classifier("######", 1, prediction=90, fitness=0.01)),
+               (strong, make_classifier("1#####", 1, prediction=1, fitness=0.5))]
+    trace = StepTrace("100000", [], [], [0.0, 0.0], 1, False, 0.0, True,
+                      [SetUpdate("current", 0.0, changed, 0.0, [])], [])
+    assert [row.condition for row in update_views(trace, 0.71)[0].rows] == ["1#####", "######"]
+
+
+def test_demo_explores_with_the_measured_rate(tmp_path: Path) -> None:
+    assert make_demo(tmp_path).session.config.p_explr == 0.1
+
+
+def test_terms_are_explained(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    for command in (Command.MODE_STEP, Command.SPACE, Command.SPACE):
+        demo.handle(command)
+    assert texts.LEGEND_VALUES in shown(demo) and texts.LEGEND_SETS in shown(demo)
+
+
+def test_next_stage_closes_the_expanded_list(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    for command in (Command.MODE_STEP, Command.SPACE, Command.SPACE, Command.EXPAND, Command.SPACE):
+        demo.handle(command)
+    assert not demo.expanded and demo.stage == 3

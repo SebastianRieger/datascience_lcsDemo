@@ -41,25 +41,33 @@ def ticks(count: int, *commands: Command) -> Callable[[Demo], None]:
     return apply
 
 
-STEP = (Command.MODE_STEP, Command.SPACE, Command.SPACE)
+STEP = (Command.MODE_STEP, *[Command.SPACE] * 8)  # zwei Entscheidungen, ganz aufgedeckt
 VIEWS: dict[str, Callable[[Demo], None]] = {
     "zufall": ticks(40),
     "zufall_absturz": ticks(75),
     "schritt_start": press(Command.MODE_STEP),
-    "schritt_1": press(Command.MODE_STEP, Command.SPACE),
+    "schritt_zustand": press(Command.MODE_STEP, Command.SPACE),
+    "schritt_regeln": press(Command.MODE_STEP, *[Command.SPACE] * 2),
+    "schritt_aktion": press(Command.MODE_STEP, *[Command.SPACE] * 3),
+    "schritt_1": press(Command.MODE_STEP, *[Command.SPACE] * 4),
     "schritt_2": press(*STEP),
-    "vorbereitet_covering": press(Command.PREPARED, Command.SPACE),
-    "vorbereitet_ga": press(Command.PREPARED, Command.SPACE, Command.SPACE),
+    "vorbereitet_covering": press(Command.PREPARED, *[Command.SPACE] * 2),
+    "vorbereitet_ga": press(Command.PREPARED, *[Command.SPACE] * 9),
     "aufgeklappt": press(*STEP, Command.EXPAND, Command.DOWN, Command.DOWN),
     "trainiert": ticks(100, Command.MODE_TRAINED),
     "trainiert_explore": ticks(100, Command.TOGGLE_EXPLORE, Command.MODE_TRAINED),
     "training_laeuft": ticks(30, Command.MODE_TRAINED, Command.TRAIN),
     "gespeichert": press(Command.SAVE),
-    "vortrag": press(Command.PRESENTATION, Command.NEXT),
+    "vortrag_bits": press(Command.PRESENTATION, Command.NEXT),
+    "vortrag": press(Command.PRESENTATION, Command.NEXT, Command.NEXT),
     "hilfe": press(Command.HELP),
+    "bits_start": press(Command.BITS),
+    "bits_schritt": press(*STEP, Command.BITS),
+    "bits_trainiert": ticks(100, Command.MODE_TRAINED, Command.BITS),
+    "bits_vorbereitet": press(Command.PREPARED, Command.SPACE, Command.BITS),
     "regeln": press(Command.RULES),
     "regeln_alle": press(Command.RULES, Command.EXPAND, Command.DOWN),
-    "fazit": press(Command.PRESENTATION, Command.NEXT, Command.NEXT, Command.NEXT, Command.NEXT),
+    "fazit": press(Command.PRESENTATION, *[Command.NEXT] * 5),
 }
 
 
@@ -94,8 +102,8 @@ def test_many_learning_steps_stay_readable(prepared: bool, tmp_path: Path) -> No
     demo = make_demo(tmp_path)
     demo.handle(Command.PREPARED if prepared else Command.MODE_STEP)
     canvas = Canvas(pygame.Surface((1280, 720)))
-    for index in range(150):
-        if index % 40 == 20:
+    for index in range(600):
+        if index % 160 == 80:
             demo.handle(Command.TOGGLE_EXPLORE)  # führt auch zu Abstürzen
         demo.handle(Command.SPACE)
         draw(canvas, demo)
@@ -111,13 +119,14 @@ def test_letterbox_for_other_aspect_ratio() -> None:
 def test_every_key_is_listed_in_help() -> None:
     listed = " ".join(key for key, _ in HELP)
     for name in ("1", "2", "3", "Leertaste", "V", "→", "←", "R", "+", "−", "E", "T", "S", "G",
-                 "M", "↑", "↓", "P", "F", "H", "Esc"):
+                 "M", "B", "↑", "↓", "P", "F", "H", "Esc"):
         assert name in listed, name
 
 
 def test_keys_map_to_commands() -> None:
     assert key_command(pygame.K_SPACE, " ") is Command.SPACE
     assert key_command(pygame.K_v, "v") is Command.PRESENTATION
+    assert key_command(pygame.K_b, "b") is Command.BITS
     assert key_command(pygame.K_PLUS, "+") is Command.FASTER
     assert key_command(pygame.K_KP_MINUS, "-") is Command.SLOWER
     assert key_command(pygame.K_z, "z") is None
@@ -180,12 +189,12 @@ def test_canvas_notices_a_resized_window() -> None:
 
 def test_update_says_how_many_more_rules_changed(tmp_path: Path) -> None:
     demo = make_demo(tmp_path)
-    press(Command.MODE_STEP, Command.SPACE, Command.SPACE)(demo)
+    press(*STEP)(demo)
     assert demo.trace is not None
     total = len(demo.trace.updates[0].changes)
     canvas = Canvas(pygame.Surface((1280, 720)))
     draw(canvas, demo)
-    shown = sum(text.startswith("p ") for text, _ in canvas.texts)
+    shown = sum(text.startswith("p ") and "→" in text for text, _ in canvas.texts)
     assert total > shown
     assert f"+ {total - shown} geändert" in [text for text, _ in canvas.texts]
 
