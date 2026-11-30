@@ -42,3 +42,28 @@ Eine Q-Tabelle verallgemeinert nicht und behält die seltenen Signale.
 (nur beim Absturz oder Passieren). Hinzu kommt, dass die 6 Bits kontinuierliche Physik
 vergröbern: Dieselbe Regel und Aktion führt zu verschiedenen Ergebnissen, was den
 Fehler auch für richtige Regeln erhöht.
+
+## Zweite Runde (30.11.2026): ein Trainings-Seed, 42
+
+Varianten und Berichtsgrößen standen vor der Messung fest (Plan, Commit `5f6ee56`).
+Budget und Bewertung wie in Runde 1. **Ein Seed zeigt nicht, wie stark das Ergebnis vom
+Zufall abhängt.** Die Test-Seeds wurden nicht benutzt.
+
+| Variante | Rohre am Ende | bester Zwischenstand | letzte 10 Bewertungen ≥ 50 | Makro-Classifier am Ende | Laufzeit |
+|---|---|---|---|---|---|
+| B0 Vorgabe (Vergleich) | 0,0 | 0,0 | 0 | 2 | 35 s |
+| N1 Belohnung auf Lückenhöhe | 0,0 | **186,9** nach 70.000 | 0 | 38 | 71 s |
+| N2 abwechselnd Explore/Exploit | 0,0 | 0,0 | 0 | 2 | 33 s |
+| N3 weniger Verallgemeinerung | 0,0 | 1,7 | 0 | 56 | 122 s |
+
+**N1 lernt und verlernt wieder:** Bewertung nach 60.000 / 70.000 / 80.000 / 90.000
+Entscheidungen: 0,0 / 186,9 / 3,7 / 0,0 Rohre.
+
+Der beste N1-Stand (`results/seed42/N1/seed42_best.json`, nicht committet, aus Seed 42
+reproduzierbar):
+- 200 Rohre auf 9 von 10 Validierungs-Seeds, 69 auf einem.
+- 36 Makro-Classifier, Anteil # 0,93, mittlerer Fehler 55 (über epsilon_0 = 10).
+- Enthält die Regel `#1#### → springen` („unter der Mitte → springen“, p = 227, F = 0,50).
+- `######` hat in beiden Aktionen zusammen 301 von 400 Mikro-Classifiern.
+- Die Regelansicht (Sortierung nach Numerosity und Erfahrung) stimmt hier nur zu 23 % mit
+  der ganzen Population überein. Die Sortierung muss überarbeitet werden.
