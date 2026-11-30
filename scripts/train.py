@@ -54,6 +54,11 @@ VARIANTS: dict[str, TrainingSpec] = {
     "S3": TrainingSpec(
         Config(N=400, beta=0.05), FlappyConfig(reward_in_gap=100.0), freeze_after=100_000
     ),
+    "S4": TrainingSpec(
+        Config(N=400, beta=0.05, p_explr=0.1),
+        FlappyConfig(reward_in_gap=100.0),
+        freeze_after=100_000,
+    ),
 }
 
 

@@ -316,3 +316,9 @@ Vom Auftraggeber freigegeben. Zeitgrenze: 01.12. abends.
 
 S3 ist nicht die „Condensation“ der Literatur (dort nach unserem Stand nur Crossover und
 Mutation aus); sie behandelt eher das Symptom als die Ursache.
+
+### Kombination S4 (vor der Messung festgelegt)
+
+S2 und S3 haben gegenüber M1 geholfen (Anteil Bewertungen ≥ 50: 11 % → 20 % bzw. 15 %),
+S1 nicht (1 %). **S4 = M1 + `p_explr = 0.1` + ab Entscheidung 100.001 weder GA noch
+Exploration.** Das ist die letzte Variante dieser Runde.
