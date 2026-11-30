@@ -1,0 +1,90 @@
+"""Training der Flappy-Varianten ohne Oberfläche.
+
+Aufruf: uv run python scripts/train.py --variant B0 [--seeds 0 1 2 3 4] [--output results]
+Alle Varianten sind im Plan zu Phase 2 vor der jeweiligen Messung festgelegt worden.
+"""
+
+import argparse
+import csv
+import time
+from collections.abc import Sequence
+from dataclasses import astuple, fields
+from pathlib import Path
+
+from lcs_demo.env.flappy_config import FlappyConfig
+from lcs_demo.training import EpisodeRow, EvalRow, TrainingSpec, train
+from lcs_demo.xcs.config import Config
+from lcs_demo.xcs.persistence import save_population
+
+TARGET_PIPES = 50  # Abnahmekriterium
+
+VARIANTS: dict[str, TrainingSpec] = {
+    "B0": TrainingSpec(Config(N=400), FlappyConfig()),
+    "L1": TrainingSpec(Config(N=400, gamma=0.95), FlappyConfig()),
+    "L2": TrainingSpec(Config(N=400, p_explr=0.1), FlappyConfig()),
+    "L3": TrainingSpec(Config(N=400, gamma=0.95, p_explr=0.1), FlappyConfig()),
+    "R1": TrainingSpec(Config(N=400), FlappyConfig(reward_survive=100.0)),
+    # Zweite Runde
+    "N1": TrainingSpec(Config(N=400), FlappyConfig(reward_in_gap=100.0)),
+    "N2": TrainingSpec(Config(N=400), FlappyConfig(), alternate_explore=True),
+    "N3": TrainingSpec(
+        Config(N=400, p_hash=0.1, do_GA_subsumption=False, do_action_set_subsumption=False),
+        FlappyConfig(),
+    ),
+}
+
+
+def write_csv(path: Path, row_type: type, rows: Sequence[EpisodeRow | EvalRow]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(field.name for field in fields(row_type))
+        writer.writerows(astuple(row) for row in rows)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--variant", required=True, choices=VARIANTS)
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
+    parser.add_argument("--output", type=Path, default=Path("results"))
+    args = parser.parse_args(argv)
+
+    spec = VARIANTS[args.variant]
+    output = args.output / args.variant
+    output.mkdir(parents=True, exist_ok=True)
+    episodes: list[EpisodeRow] = []
+    evaluations: list[EvalRow] = []
+    summary = [f"Variante {args.variant}, {spec.decisions} Entscheidungen je Seed"]
+    reliable = 0
+    start = time.perf_counter()
+
+    for seed in args.seeds:
+        seed_start = time.perf_counter()
+        result = train(seed, spec)
+        episodes += result.episodes
+        evaluations += result.evaluations
+        save_population(output / f"seed{seed}_best.json", result.best_learner, spec.config)
+        final = result.evaluations[-1]
+        stable = sum(row.mean_pipes >= TARGET_PIPES for row in result.evaluations[-10:])
+        reliable += final.mean_pipes >= TARGET_PIPES
+        line = (
+            f"Seed {seed}: Ende {final.mean_pipes:.1f} Rohre, bester Stand "
+            f"{result.best.mean_pipes:.1f} nach {result.best.decisions} Entscheidungen, "
+            f"Makro-Classifier {final.macro_classifiers}, "
+            f"letzte 10 Bewertungen >= {TARGET_PIPES}: {stable}, "
+            f"Episoden {len(result.episodes)}, {time.perf_counter() - seed_start:.0f} s"
+        )
+        print(line, flush=True)
+        summary.append(line)
+        # nach jedem Seed schreiben, damit ein Abbruch nicht alles verliert
+        write_csv(output / "episodes.csv", EpisodeRow, episodes)
+        write_csv(output / "evaluations.csv", EvalRow, evaluations)
+
+    summary.append(f"Seeds mit Endwert >= {TARGET_PIPES}: {reliable} von {len(args.seeds)}")
+    summary.append(f"Laufzeit gesamt: {time.perf_counter() - start:.0f} s")
+    print(summary[-2])
+    print(summary[-1])
+    (output / "summary.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
