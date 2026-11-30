@@ -25,27 +25,38 @@ def visited_states(
     return dict(visits)
 
 
+def contributions(population: Population, visits: dict[str, int]) -> dict[Classifier, float]:
+    """Beitrag jeder Regel zu den Entscheidungen.
+
+    Anteil an der Fitnesssumme des gewählten Action Sets (ihr Gewicht im Prediction Array),
+    gewichtet mit der Häufigkeit des Zustands.
+    """
+    total = sum(visits.values())
+    shares: dict[Classifier, float] = {}  # Classifier vergleichen nach Identität
+    for state, count in visits.items():
+        action = exploit_action(population, state, 2)
+        action_set = [cl for cl in population if cl.action == action and does_match(cl, state)]
+        fitness_sum = sum(cl.fitness for cl in action_set)
+        for cl in action_set:
+            shares[cl] = shares.get(cl, 0.0) + count / total * cl.fitness / fitness_sum
+    return shares
+
+
 def compact_rules(
     population: Population, visits: dict[str, int], config: Config, top: int = 8
 ) -> list[Classifier]:
-    """Erfahrene Regeln, die in besuchten Zuständen zum gewählten Action Set gehören.
+    """Die erfahrenen Regeln mit dem größten Beitrag zu den Entscheidungen.
 
-    Sortiert nach Numerosity, dann Erfahrung.
+    Bei gleichem Beitrag entscheiden Numerosity, dann Erfahrung.
     """
-    carrying: list[Classifier] = []
-    for state in visits:
-        action = exploit_action(population, state, 2)
-        for cl in population:
-            if (
-                cl.action == action
-                and does_match(cl, state)
-                and cl.experience > config.theta_sub
-                and describe_condition(cl.condition) is not None
-                and cl not in carrying
-            ):
-                carrying.append(cl)
-    carrying.sort(key=lambda cl: (cl.numerosity, cl.experience), reverse=True)
-    return carrying[:top]
+    shares = contributions(population, visits)
+    eligible = [
+        cl
+        for cl in shares
+        if cl.experience > config.theta_sub and describe_condition(cl.condition) is not None
+    ]
+    eligible.sort(key=lambda cl: (shares[cl], cl.numerosity, cl.experience), reverse=True)
+    return eligible[:top]
 
 
 def agreement(rules: list[Classifier], population: Population, visits: dict[str, int]) -> float:

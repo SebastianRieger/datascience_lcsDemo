@@ -38,13 +38,19 @@ def test_rule_outside_winning_action_set_is_excluded() -> None:
     assert compact_rules([loser, winner], {"000000": 1}, CONFIG) == [winner]
 
 
-def test_sorted_by_numerosity_then_experience() -> None:
-    small = make_classifier("######", 1, experience=90, numerosity=1)
-    old = make_classifier("0#####", 1, experience=80, numerosity=5)
-    young = make_classifier("#0####", 1, experience=30, numerosity=5)
-    result = compact_rules([small, young, old], {"000000": 1}, CONFIG)
-    assert result == [old, young, small]
-    assert compact_rules([small, young, old], {"000000": 1}, CONFIG, top=1) == [old]
+def test_sorted_by_contribution_to_decisions() -> None:
+    # Beide im selben Action Set: Die Fitness bestimmt das Gewicht, nicht die Numerosity.
+    strong = make_classifier("######", 1, experience=50, fitness=0.9, numerosity=1)
+    numerous = make_classifier("0#####", 1, experience=90, fitness=0.1, numerosity=5)
+    assert compact_rules([numerous, strong], {"000000": 1}, CONFIG) == [strong, numerous]
+    assert compact_rules([numerous, strong], {"000000": 1}, CONFIG, top=1) == [strong]
+
+
+def test_contribution_is_weighted_by_visits() -> None:
+    rare = make_classifier("0#####", 1, experience=50, prediction=10)
+    frequent = make_classifier("1#####", 0, experience=50, prediction=10)
+    result = compact_rules([rare, frequent], {"000000": 1, "100000": 9}, CONFIG)
+    assert result == [frequent, rare]
 
 
 def test_agreement_full_population_is_one() -> None:
