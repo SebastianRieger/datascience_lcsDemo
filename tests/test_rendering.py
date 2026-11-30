@@ -1,6 +1,7 @@
 """Jede Ansicht in beiden Größen: nichts abgeschnitten, nichts überlappt, Schrift >= 18."""
 
 import os
+import sys
 from collections.abc import Callable
 from itertools import combinations
 from pathlib import Path
@@ -10,7 +11,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame
 import pytest
 
-from lcs_demo.ui.app import key_command, main, open_window
+from lcs_demo.ui.app import key_command, main, open_window, report_error
 from lcs_demo.ui.canvas import Canvas
 from lcs_demo.ui.controller import Command, Demo
 from lcs_demo.ui.playfield import MIN_SENSOR_LENGTH, sensor_end
@@ -187,3 +188,15 @@ def test_update_says_how_many_more_rules_changed(tmp_path: Path) -> None:
     shown = sum(text.startswith("p ") for text, _ in canvas.texts)
     assert total > shown
     assert f"+ {total - shown} geändert" in [text for text, _ in canvas.texts]
+
+
+def test_frames_option_ends_the_app() -> None:
+    assert main(["--frames", "3"]) == 0
+
+
+def test_errors_are_shown_in_a_window_in_the_exe(monkeypatch: pytest.MonkeyPatch) -> None:
+    shown: list[str] = []
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr("lcs_demo.ui.app.message_box", shown.append)
+    report_error("kaputt")
+    assert shown == ["kaputt"]

@@ -4,7 +4,7 @@ Farbpaar mit dem Validator des dataviz-Verfahrens auf weißem Grund geprüft (au
 Rot-Grün-Schwäche). Die Farben der Demo-Markierungen kommen in Phase 4 dazu.
 """
 
-from pathlib import Path
+from lcs_demo.paths import assets_dir
 
 BACKGROUND = "#ffffff"
 TEXT = "#191919"
@@ -15,7 +15,7 @@ BASELINE = "#c4500f"  # Vergleich ohne Lernen und Zielmarken; in der Demo: durch
 CHOSEN_TINT = "#dce8f7"  # Hintergrund des Action Sets (Blau = vom Agenten gewählt)
 PIPE = "#cfcfcf"
 
-FONT_DIR = Path(__file__).resolve().parents[2] / "assets" / "fonts"
+FONT_DIR = assets_dir() / "fonts"
 FONT_SANS = FONT_DIR / "Inter-Regular.ttf"
 FONT_SANS_BOLD = FONT_DIR / "Inter-SemiBold.ttf"
 FONT_MONO = FONT_DIR / "JetBrainsMono-Regular.ttf"

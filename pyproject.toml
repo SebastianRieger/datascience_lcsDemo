@@ -10,7 +10,12 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff", "mypy"]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "pyinstaller>=6.22.3",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -41,3 +46,7 @@ mypy_path = ["src", "tests", "scripts"]
 
 [project.scripts]
 lcs-demo = "lcs_demo.ui.app:run"
+
+[[tool.mypy.overrides]]
+module = ["PyInstaller", "PyInstaller.*"]
+ignore_missing_imports = true

@@ -1,6 +1,7 @@
 """Start der Demo: Fenster, Tasten, 60 Bilder je Sekunde.
 
 Aufruf: uv run lcs-demo [--size 1920x1080]
+--frames N beendet nach N Bildern (Selbsttest).
 """
 
 import argparse
@@ -11,13 +12,13 @@ from pathlib import Path
 
 import pygame
 
+from lcs_demo.paths import assets_dir, is_exe, save_dir
 from lcs_demo.ui import texts
 from lcs_demo.ui.canvas import Canvas
 from lcs_demo.ui.controller import Command, Demo
 from lcs_demo.ui.screens import draw
 
 FPS = 60
-ROOT = Path(__file__).resolve().parents[3]
 KEYS = {
     pygame.K_1: Command.MODE_RANDOM,
     pygame.K_2: Command.MODE_STEP,
@@ -56,20 +57,34 @@ def open_window(fullscreen: bool, size: tuple[int, int]) -> pygame.Surface:
     return pygame.display.set_mode(size, pygame.RESIZABLE)
 
 
+def message_box(text: str) -> None:
+    ctypes.windll.user32.MessageBoxW(None, text, "XCS-Demo", 0x10)  # 0x10: Fehlersymbol
+
+
+def report_error(text: str) -> None:
+    """Die .exe hat kein Konsolenfenster, dort braucht ein Fehler ein eigenes Fenster."""
+    if is_exe():
+        message_box(text)
+    else:
+        print(text, file=sys.stderr)
+
+
 def main(argv: Sequence[str] | None = None, max_frames: int | None = None) -> int:
     parser = argparse.ArgumentParser(description="Interaktive XCS-Demo")
     parser.add_argument("--size", default="1280x720", help="Fenstergröße, z. B. 1920x1080")
-    parser.add_argument("--assets", type=Path, default=ROOT / "assets")
+    parser.add_argument("--assets", type=Path, default=assets_dir())
+    parser.add_argument("--frames", type=int, help="nach N Bildern beenden (Selbsttest)")
     args = parser.parse_args(argv)
     width, height = (int(part) for part in args.size.split("x"))
+    max_frames = args.frames if max_frames is None else max_frames
 
     try:
         demo = Demo(
-            args.assets / "pretrained.json", args.assets / "training_curve.csv", ROOT / "saves"
+            args.assets / "pretrained.json", args.assets / "training_curve.csv", save_dir()
         )
         demo.rules_view()  # einmal vorab rechnen, damit [G] sofort reagiert
     except (OSError, ValueError, KeyError) as error:
-        print(texts.LOAD_ERROR.format(detail=error), file=sys.stderr)
+        report_error(texts.LOAD_ERROR.format(detail=error))
         return 1
 
     if sys.platform == "win32":  # sonst vergrößert Windows das Fenster unscharf
