@@ -177,3 +177,56 @@ Entscheidungen. **Stabil** = ein Seed erreicht an allen letzten 10 Bewertungspun
 **Entscheidung (30.11.2026):** Es bleibt beim ausgelieferten M1-Stand. Weitere
 Stabilisierungsversuche unterbleiben. In der Vorführung wird nicht live trainiert, um einen
 guten Agenten zu erzeugen.
+
+## Fünfte Runde (30.11.2026): Explore-Rate, vorab festgelegt
+
+Anlass: Rückmeldung, die Explore-Rate sei zu hoch. Bei `p_explr = 0.5` und zwei Aktionen
+weicht jede vierte Entscheidung zufällig von der besten ab, also etwa fünfmal je Rohr
+(ein Rohr alle 20 Entscheidungen). Bei 0,1 ist es einmal, bei 0,02 etwa jedes fünfte Rohr.
+
+Basis M1, Seeds 0–4, 200.000 Entscheidungen, Bewertung wie bisher auf den
+Validierungs-Seeds. Die Test-Seeds bleiben unbenutzt.
+
+| Variante | Änderung | Zweck |
+|---|---|---|
+| M1, S2 | `p_explr` 0,5 bzw. 0,1 (schon gemessen) | Vergleich |
+| E1 | `p_explr = 0.05` | kleinere Explore-Rate |
+| E2 | `p_explr = 0.02` | kleinere Explore-Rate |
+| V0 | `p_explr = 0.1`, `p_hash = mu = chi = 0`, keine Subsumption | Kontrolle: liegt es an der Verallgemeinerung? |
+
+Auswahlregel für `p_explr`: höchster Anteil der Bewertungen ≥ 50 in der zweiten Hälfte
+unter 0,5 / 0,1 / 0,05 / 0,02; bei Gleichstand mehr stabile Seeds. V0 steht nicht zur Wahl.
+
+### Ergebnis der fünften Runde
+
+| Variante | stabile Seeds | Seeds ≥ 50 am Ende | Bewertungen ≥ 50 gesamt | zweite Hälfte |
+|---|---|---|---|---|
+| M1 (`p_explr` 0,5) | 0/5 | 0/5 | 11 % | 4 % |
+| S2 (0,1) | 0/5 | 1/5 | 20 % | 24 % |
+| E1 (0,05) | 0/5 | 1/5 | 20 % | 14 % |
+| E2 (0,02) | 0/5 | 0/5 | 8 % | 4 % |
+| V0 (0,1, ohne Verallgemeinerung) | 0/5 | 4/5 | 73 % | 66 % |
+
+Nach der Auswahlregel: **`p_explr = 0.1`**. Kleiner ist nicht besser. Die Demo lernt jetzt mit
+0,1; `assets/pretrained.json` (trainiert mit 0,5) bleibt unverändert.
+
+## Ursachen, jetzt gemessen (`scripts/diagnose.py`)
+
+1. **Kleine Fehler sind fatal.** Wird die gespeicherte Strategie in einem einzigen Zustand
+   umgedreht, liegen 13 von 24 Varianten unter 50 Rohren.
+2. **Die Explore-Rate bestimmt, was gelernt wird**, auch ohne XCS:
+
+   | Q-Tabelle, 24 Zustände | Bewertungen ≥ 50 | zweite Hälfte | stabile Seeds |
+   |---|---|---|---|
+   | 0,5, beta 0,05 | 46 % | 48 % | 0/5 |
+   | 0,5, Mittelwert | 36 % | 20 % | 1/5 |
+   | 0,1, beta 0,05 | 92 % | 92 % | 2/5 |
+   | 0,1, Mittelwert | 97 % | 100 % | 5/5 |
+
+3. **Die Verallgemeinerung kostet am meisten** (V0 gegen S2: 73 % gegen 20 %). V0 ändert
+   mehrere Dinge zugleich (kein `#`, kein Crossover, keine Mutation, keine Subsumption);
+   welches davon wie viel beiträgt, ist nicht gemessen.
+
+Deutung, nicht eigens belegt: Die 6 Bits vergröbern die Physik, deshalb streuen die Payoffs.
+Mit Fehlern weit über epsilon_0 ist keine Regel genau, und allgemeine Regeln mischen Zustände,
+die verschiedene Aktionen brauchen. Die Lücke zur Q-Tabelle stützt das.

@@ -59,6 +59,22 @@ VARIANTS: dict[str, TrainingSpec] = {
         FlappyConfig(reward_in_gap=100.0),
         freeze_after=100_000,
     ),
+    # Fünfte Runde: Explore-Rate, auf Basis von M1
+    "E1": TrainingSpec(Config(N=400, beta=0.05, p_explr=0.05), FlappyConfig(reward_in_gap=100.0)),
+    "E2": TrainingSpec(Config(N=400, beta=0.05, p_explr=0.02), FlappyConfig(reward_in_gap=100.0)),
+    "V0": TrainingSpec(
+        Config(
+            N=400,
+            beta=0.05,
+            p_explr=0.1,
+            p_hash=0.0,
+            mu=0.0,
+            chi=0.0,
+            do_GA_subsumption=False,
+            do_action_set_subsumption=False,
+        ),
+        FlappyConfig(reward_in_gap=100.0),
+    ),
 }
 
 
