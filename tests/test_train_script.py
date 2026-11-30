@@ -29,9 +29,16 @@ def test_variants_match_protocol() -> None:
         "M1": (0.71, 0.5, 0.33, True, 0.0, 100.0, False),
         "M2": (0.71, 0.5, 0.1, False, 0.0, 100.0, False),
         "M3": (0.71, 0.5, 0.1, False, 0.0, 100.0, False),
+        "S1": (0.71, 0.5, 0.33, True, 0.0, 100.0, False),
+        "S2": (0.71, 0.1, 0.33, True, 0.0, 100.0, False),
+        "S3": (0.71, 0.5, 0.33, True, 0.0, 100.0, False),
     }
     slow = {name for name, spec in VARIANTS.items() if spec.config.beta == 0.05}
-    assert slow == {"M1", "M3"}
+    assert slow == {"M1", "M3", "S1", "S2", "S3"}
+    tolerant = {n for n, s in VARIANTS.items() if s.config.epsilon_0 != 10.0}
+    assert tolerant == {"S1"} and VARIANTS["S1"].config.epsilon_0 == 50.0
+    frozen = {n: s.freeze_after for n, s in VARIANTS.items() if s.freeze_after is not None}
+    assert frozen == {"S3": 100_000}
     assert all(s.config.beta in (0.2, 0.05) for s in VARIANTS.values())
     for spec in VARIANTS.values():
         assert (spec.config.N, spec.decisions, spec.eval_every) == (400, 200_000, 10_000)

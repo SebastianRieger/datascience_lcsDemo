@@ -13,7 +13,7 @@ from dataclasses import asdict, astuple, fields
 from pathlib import Path
 
 from lcs_demo.env.flappy_config import FlappyConfig
-from lcs_demo.training import EpisodeRow, EvalRow, TrainingSpec, train
+from lcs_demo.training import EpisodeRow, EvalRow, TrainingSpec, is_stable, train
 from lcs_demo.xcs.config import Config
 from lcs_demo.xcs.persistence import save_population
 
@@ -47,6 +47,12 @@ VARIANTS: dict[str, TrainingSpec] = {
             do_action_set_subsumption=False,
         ),
         FlappyConfig(reward_in_gap=100.0),
+    ),
+    # Vierte Runde, jeweils auf Basis von M1
+    "S1": TrainingSpec(Config(N=400, beta=0.05, epsilon_0=50.0), FlappyConfig(reward_in_gap=100.0)),
+    "S2": TrainingSpec(Config(N=400, beta=0.05, p_explr=0.1), FlappyConfig(reward_in_gap=100.0)),
+    "S3": TrainingSpec(
+        Config(N=400, beta=0.05), FlappyConfig(reward_in_gap=100.0), freeze_after=100_000
     ),
 }
 
@@ -95,6 +101,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     evaluations: list[EvalRow] = []
     summary = [f"Variante {args.variant}, {spec.decisions} Entscheidungen je Seed"]
     reliable = 0
+    stable_seeds = 0
     start = time.perf_counter()
 
     for seed in args.seeds:
@@ -111,6 +118,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         final = result.evaluations[-1]
         stable = sum(row.mean_pipes >= TARGET_PIPES for row in result.evaluations[-10:])
         reliable += final.mean_pipes >= TARGET_PIPES
+        stable_seeds += is_stable(result.evaluations, TARGET_PIPES)
         line = (
             f"Seed {seed}: Ende {final.mean_pipes:.1f} Rohre, bester Stand "
             f"{result.best.mean_pipes:.1f} nach {result.best.decisions} Entscheidungen, "
@@ -125,9 +133,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         write_csv(output / "evaluations.csv", EvalRow, evaluations)
 
     summary.append(f"Seeds mit Endwert >= {TARGET_PIPES}: {reliable} von {len(args.seeds)}")
+    summary.append(f"Stabile Seeds: {stable_seeds} von {len(args.seeds)}")
     summary.append(f"Laufzeit gesamt: {time.perf_counter() - start:.0f} s")
-    print(summary[-2])
-    print(summary[-1])
+    print("\n".join(summary[-3:]))
     (output / "summary.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
 
 

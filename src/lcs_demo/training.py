@@ -1,7 +1,7 @@
 """Training und Bewertung von XCS in der Flappy-Umgebung, ohne Oberfläche."""
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +26,7 @@ class TrainingSpec:
     eval_every: int = 10_000
     eval_seeds: Sequence[int] = VALIDATION_SEEDS
     alternate_explore: bool = False  # Episoden abwechselnd explorierend und gierig
+    freeze_after: int | None = None  # danach weder GA noch Exploration
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,11 @@ class TrainingResult:
     learner: Learner  # Stand am Ende
     best_learner: Learner  # Stand der besten Bewertung
     best: EvalRow
+
+
+def is_stable(evaluations: Sequence[EvalRow], target: float, last: int = 10) -> bool:
+    """Stabil: alle letzten Bewertungen eines Seeds erreichen das Ziel."""
+    return len(evaluations) >= last and all(row.mean_pipes >= target for row in evaluations[-last:])
 
 
 def load_flappy_config(population_file: Path) -> FlappyConfig:
@@ -110,10 +116,16 @@ def train(seed: int, spec: TrainingSpec) -> TrainingResult:
     evaluations: list[EvalRow] = []
     best: EvalRow | None = None
     best_learner = Learner()
+    # Ein unerreichbar großer GA-Abstand schaltet den GA ab.
+    frozen_config = replace(spec.config, theta_GA=10**12)
 
     for decision in range(1, spec.decisions + 1):
         explore = not spec.alternate_explore or len(episodes) % 2 == 0
-        run_step(learner, env, spec.config, rng, explore=explore)
+        config = spec.config
+        if spec.freeze_after is not None and decision > spec.freeze_after:
+            explore = False
+            config = frozen_config
+        run_step(learner, env, config, rng, explore=explore)
         if env.end_of_problem() or env.truncated:
             episodes.append(
                 EpisodeRow(

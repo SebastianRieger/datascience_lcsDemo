@@ -8,8 +8,10 @@ from lcs_demo.env.flappy_config import FlappyConfig
 from lcs_demo.training import (
     TEST_SEEDS,
     VALIDATION_SEEDS,
+    EvalRow,
     TrainingSpec,
     evaluate,
+    is_stable,
     random_agent_pipes,
     train,
 )
@@ -78,3 +80,29 @@ def test_alternating_episodes_explore_every_other_one(monkeypatch: pytest.Monkey
                         eval_seeds=range(1), alternate_explore=True)
     train(0, spec)
     assert seen == [True, False, True, False, True, False]
+
+
+def test_freeze_switches_off_ga_and_exploration(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[tuple[bool, int]] = []
+    original: Any = run_step
+
+    def spy(learner: Any, env: Any, config: Config, rng: Any, explore: bool) -> Any:
+        seen.append((explore, config.theta_GA))
+        return original(learner, env, config, rng, explore=explore)
+
+    monkeypatch.setattr("lcs_demo.training.run_step", spy)
+    spec = TrainingSpec(Config(N=50), FlappyConfig(), decisions=4, eval_every=4,
+                        eval_seeds=range(1), freeze_after=2)
+    train(0, spec)
+    assert [explore for explore, _ in seen] == [True, True, False, False]
+    assert [theta for _, theta in seen[:2]] == [25, 25]
+    assert all(theta > 10**9 for _, theta in seen[2:])
+
+
+def test_stability_needs_all_of_the_last_ten_checkpoints() -> None:
+    def rows(values: list[float]) -> list[EvalRow]:
+        return [EvalRow(0, i, i, v, 1, 1) for i, v in enumerate(values)]
+
+    assert is_stable(rows([0.0] * 10 + [50.0] * 10), 50)
+    assert not is_stable(rows([200.0] * 19 + [49.0]), 50)
+    assert not is_stable(rows([200.0] * 9), 50)  # zu wenige Bewertungen
