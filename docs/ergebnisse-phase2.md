@@ -67,3 +67,25 @@ reproduzierbar):
 - `######` hat in beiden Aktionen zusammen 301 von 400 Mikro-Classifiern.
 - Die Regelansicht (Sortierung nach Numerosity und Erfahrung) stimmt hier nur zu 23 % mit
   der ganzen Population überein. Die Sortierung muss überarbeitet werden.
+
+## Dritte Runde (30.11.2026): Stabilisierung von N1, Seed 42
+
+Vor der Messung festgelegt (Commit `9ddb9d5`).
+
+| Variante (auf Basis N1) | Rohre am Ende | bester Zwischenstand | letzte 10 Bewertungen ≥ 50 | Laufzeit |
+|---|---|---|---|---|
+| M1 `beta = 0.05` | 0,0 | 200,0 nach 90.000 | 1 | 142 s |
+| M2 `p_hash = 0.1`, keine Subsumption | 52,5 | 200,0 nach 50.000 | 1 | 184 s |
+| M3 M1 und M2 | 0,0 | 196,6 nach 50.000 | 1 | 211 s |
+
+**Keine Variante lernt stabil.** M2 liegt am Ende zwar über 50, aber nur an diesem einen
+der letzten 10 Bewertungspunkte; das ist kein verlässlicher Erfolg.
+
+Beste Zwischenstände (Validierungs-Seeds, Test-Seeds unbenutzt):
+
+| Stand | bester Wert | Makro-Classifier | Anteil # | `######` (Mikro) | Regelansicht stimmt mit Population überein |
+|---|---|---|---|---|---|
+| N1 | 186,9 | 36 | 0,93 | 301 | 23 % |
+| M1 | 200,0 | 79 | 0,70 | 3 | 73 % |
+| M2 | 200,0 | 143 | 0,47 | 0 | 76 % |
+| M3 | 196,6 | 146 | 0,50 | 0 | 79 % |
