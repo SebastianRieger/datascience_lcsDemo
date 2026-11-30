@@ -173,3 +173,7 @@ Entscheidungen. **Stabil** = ein Seed erreicht an allen letzten 10 Bewertungspun
   Regeln ist also nicht die alleinige Ursache; die laufenden Parameter-Updates genügen.
 - Vermutung, nicht belegt: Weil die 6 Bits den Zustand vergröbern, hängen die Vorhersagen
   davon ab, welche Situationen zuletzt auftraten, und die gierige Wahl kippt.
+
+**Entscheidung (30.11.2026):** Es bleibt beim ausgelieferten M1-Stand. Weitere
+Stabilisierungsversuche unterbleiben. In der Vorführung wird nicht live trainiert, um einen
+guten Agenten zu erzeugen.
