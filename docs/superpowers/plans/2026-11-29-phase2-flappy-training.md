@@ -296,3 +296,23 @@ Rückfall: bester Stand von N1). Seed 42, Budget, Bewertung und Berichtsgrößen
 
 Für die Abbildungen wird die gewählte Variante zusätzlich mit den Seeds 0–4 trainiert
 (Freigabe des Auftraggebers).
+
+## Vierte Runde (30.11.2026, vor der Messung festgelegt)
+
+Vom Auftraggeber freigegeben. Zeitgrenze: 01.12. abends.
+
+- Seeds 0–4 je Variante, Budget 200.000 Entscheidungen, Bewertung wie bisher.
+- **Stabil** heißt: mindestens 4 von 5 Seeds schaffen an **allen** letzten 10
+  Bewertungspunkten im Mittel ≥ 50 Rohre.
+- `assets/pretrained.json` wird nur ersetzt, wenn eine Variante stabil ist.
+- Einzeln messen, danach höchstens eine Kombination der Ansätze, die geholfen haben.
+- Vergleich: M1 mit Seeds 0–4 ist bereits gemessen (0 stabile Seeds).
+
+| Variante | Änderung gegenüber M1 | Begründung |
+|---|---|---|
+| S1 | `epsilon_0 = 50` | wichtige Regeln haben ε 50–77; derzeit gilt keine als genau |
+| S2 | `p_explr = 0.1` | 91,5 % der Trainingsepisoden schaffen kein Rohr |
+| S3 | ab Entscheidung 100.001 GA und Exploration aus | die Regeln werden nicht mehr umgebaut |
+
+S3 ist nicht die „Condensation“ der Literatur (dort nach unserem Stand nur Crossover und
+Mutation aus); sie behandelt eher das Symptom als die Ursache.
