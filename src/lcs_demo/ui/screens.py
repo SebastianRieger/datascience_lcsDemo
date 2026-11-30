@@ -90,6 +90,10 @@ def _draw_rules(canvas: Canvas, demo: Demo) -> None:
         for index, rule in enumerate(shown):
             _rule_line(canvas, 118 + index * 36, rule, 20)
         canvas.text(64, 640, texts.RULES_NOTE, color=style.TEXT_MUTED)
+        position = texts.RULES_SHOWN.format(
+            first=demo.scroll + 1, last=demo.scroll + len(shown), count=len(view.rules)
+        )
+        canvas.text(1216, 74, position, color=style.TEXT_MUTED, anchor="topright")
         return
     for index, rule in enumerate(view.featured):
         _rule_line(canvas, 128 + index * 56, rule, 22)

@@ -10,9 +10,10 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame
 import pytest
 
-from lcs_demo.ui.app import key_command, main
+from lcs_demo.ui.app import key_command, main, open_window
 from lcs_demo.ui.canvas import Canvas
 from lcs_demo.ui.controller import Command, Demo
+from lcs_demo.ui.playfield import MIN_SENSOR_LENGTH, sensor_end
 from lcs_demo.ui.screens import draw
 from lcs_demo.ui.texts import HELP
 
@@ -130,3 +131,59 @@ def test_missing_population_gives_german_message(
 
 def test_app_runs_some_frames() -> None:
     assert main([], max_frames=5) == 0
+
+
+def test_sensor_lines_stay_visible_when_the_pipe_reaches_the_bird() -> None:
+    assert sensor_end(100.0, 250.0) == 250.0
+    assert sensor_end(100.0, 90.0) == 100.0 + MIN_SENSOR_LENGTH
+    assert sensor_end(100.0, 101.0) == 100.0 + MIN_SENSOR_LENGTH
+
+
+def test_expanded_rules_say_how_many_are_shown(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    press(Command.RULES, Command.EXPAND, Command.DOWN)(demo)
+    canvas = Canvas(pygame.Surface((1280, 720)))
+    draw(canvas, demo)
+    assert "Regeln 2–15 von 20  ·  ↑↓ blättern" in [text for text, _ in canvas.texts]
+
+
+def test_fullscreen_uses_the_native_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[tuple[int, int], int]] = []
+
+    def fake_set_mode(size: tuple[int, int], flags: int = 0) -> pygame.Surface:
+        calls.append((size, flags))
+        return pygame.Surface((10, 10))
+
+    monkeypatch.setattr(pygame.display, "set_mode", fake_set_mode)
+    open_window(True, (1280, 720))
+    open_window(False, (1280, 720))
+    assert calls == [((0, 0), pygame.FULLSCREEN), ((1280, 720), pygame.RESIZABLE)]
+
+
+def test_canvas_notices_a_resized_window() -> None:
+    """pygame liefert nach dem Umschalten dasselbe Objekt mit neuer Größe."""
+
+    class Resizable(pygame.Surface):
+        reported = (1280, 720)
+
+        def get_size(self) -> tuple[int, int]:
+            return self.reported
+
+    surface = Resizable((1920, 1200))
+    canvas = Canvas(surface)
+    assert canvas.matches(surface)
+    surface.reported = (1920, 1200)
+    assert not canvas.matches(surface)
+    assert not canvas.matches(pygame.Surface((1280, 720)))
+
+
+def test_update_says_how_many_more_rules_changed(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    press(Command.MODE_STEP, Command.SPACE, Command.SPACE)(demo)
+    assert demo.trace is not None
+    total = len(demo.trace.updates[0].changes)
+    canvas = Canvas(pygame.Surface((1280, 720)))
+    draw(canvas, demo)
+    shown = sum(text.startswith("p ") for text, _ in canvas.texts)
+    assert total > shown
+    assert f"+ {total - shown} geändert" in [text for text, _ in canvas.texts]

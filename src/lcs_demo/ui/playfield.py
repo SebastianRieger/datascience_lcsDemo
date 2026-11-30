@@ -7,6 +7,12 @@ from lcs_demo.ui.canvas import Canvas
 from lcs_demo.ui.controller import Snapshot
 
 LEFT, TOP, HEIGHT = 16, 56, 515
+MIN_SENSOR_LENGTH = 60.0  # so bleiben die Höhengrenzen auch im Rohr sichtbar
+
+
+def sensor_end(bird_x: float, pipe_front: float) -> float:
+    """Die Sensorlinien reichen bis zum nächsten Rohr, mindestens aber ein Stück weit."""
+    return max(pipe_front, bird_x + MIN_SENSOR_LENGTH)
 
 
 def draw_playfield(canvas: Canvas, snapshot: Snapshot, flappy: FlappyConfig) -> None:
@@ -34,7 +40,7 @@ def draw_playfield(canvas: Canvas, snapshot: Snapshot, flappy: FlappyConfig) -> 
     rear = flappy.bird_x - flappy.bird_radius
     next_x, next_gap = next((x, g) for x, g in snapshot.pipes if x + flappy.pipe_width >= rear)
     bird_x, bird_y = x_at(flappy.bird_x), y_at(snapshot.bird_y)
-    end = x_at(min(next_x, flappy.world_width))
+    end = sensor_end(bird_x, x_at(min(next_x, flappy.world_width)))
     for level in (next_gap - half, next_gap, next_gap + half):
         position = bird_x
         while position < end:

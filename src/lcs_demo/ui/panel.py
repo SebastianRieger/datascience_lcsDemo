@@ -179,11 +179,15 @@ def _draw_update(canvas: Canvas, y: float, view: UpdateView, rows: int) -> float
     x = max(LEFT + 296, LEFT + width + 20)
     canvas.text(x, y, view.formula, max_width=RIGHT - x)
     y += ROW
-    for row in view.rows[:rows]:
+    shown = view.rows[:rows]
+    for row in shown:
         canvas.text(LEFT, y, row.condition, "mono")
         canvas.text(LEFT + 90, y, _change_line(row), "mono", max_width=600)
-        if row.subsumed:
-            canvas.text(RIGHT, y, texts.REMOVED, color=style.BASELINE, anchor="topright")
+        notes = [texts.REMOVED] if row.subsumed else []
+        if row is shown[-1] and view.total > len(shown):
+            notes.append(texts.MORE_CHANGED.format(count=view.total - len(shown)))
+        if notes:
+            canvas.text(RIGHT, y, "  ".join(notes), color=style.BASELINE, anchor="topright")
         y += ROW
     return y
 

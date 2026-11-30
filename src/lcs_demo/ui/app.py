@@ -49,6 +49,13 @@ def key_command(key: int, character: str) -> Command | None:
     return KEYS.get(key)
 
 
+def open_window(fullscreen: bool, size: tuple[int, int]) -> pygame.Surface:
+    """Vollbild in der eigenen Auflösung des Bildschirms, ohne den Videomodus umzuschalten."""
+    if fullscreen:
+        return pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+    return pygame.display.set_mode(size, pygame.RESIZABLE)
+
+
 def main(argv: Sequence[str] | None = None, max_frames: int | None = None) -> int:
     parser = argparse.ArgumentParser(description="Interaktive XCS-Demo")
     parser.add_argument("--size", default="1280x720", help="Fenstergröße, z. B. 1920x1080")
@@ -69,7 +76,8 @@ def main(argv: Sequence[str] | None = None, max_frames: int | None = None) -> in
         ctypes.windll.user32.SetProcessDPIAware()
     pygame.init()
     pygame.display.set_caption("XCS-Demo")
-    window = pygame.display.set_mode((width, height), pygame.RESIZABLE)
+    fullscreen = False
+    window = open_window(fullscreen, (width, height))
     clock = pygame.time.Clock()
     canvas = Canvas(window)
     frames = 0
@@ -79,13 +87,14 @@ def main(argv: Sequence[str] | None = None, max_frames: int | None = None) -> in
                 demo.quit = True
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_f:
-                    pygame.display.toggle_fullscreen()
+                    fullscreen = not fullscreen
+                    open_window(fullscreen, (width, height))
                 command = key_command(event.key, event.unicode)
                 if command is not None:
                     demo.handle(command)
         surface = pygame.display.get_surface()
         assert surface is not None
-        if surface is not canvas.surface or surface.get_size() != canvas.surface.get_size():
+        if not canvas.matches(surface):
             canvas = Canvas(surface)
         demo.tick()
         draw(canvas, demo)

@@ -20,7 +20,8 @@ class Canvas:
 
     def __init__(self, surface: pygame.Surface) -> None:
         self.surface = surface
-        width, height = surface.get_size()
+        self.size = surface.get_size()
+        width, height = self.size
         self.scale = min(width / WIDTH, height / HEIGHT)
         # Anderes Seitenverhältnis: Ränder statt Verzerrung.
         self.offset = (
@@ -28,6 +29,10 @@ class Canvas:
             round((height - HEIGHT * self.scale) / 2),
         )
         self.begin()
+
+    def matches(self, surface: pygame.Surface) -> bool:
+        """False nach Größenänderung oder Vollbild; dann braucht es eine neue Leinwand."""
+        return surface is self.surface and surface.get_size() == self.size
 
     def begin(self) -> None:
         self.surface.fill(style.BACKGROUND)
