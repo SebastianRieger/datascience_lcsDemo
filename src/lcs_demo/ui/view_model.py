@@ -1,10 +1,16 @@
 """Macht aus dem Protokoll eines Lernschritts Anzeigedaten. Ohne pygame."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from lcs_demo.env.encoding import describe_condition
+from lcs_demo.env.flappy_config import FlappyConfig
+from lcs_demo.rules import compact_rules, visited_states
 from lcs_demo.ui import texts
 from lcs_demo.xcs.classifier import Classifier
+from lcs_demo.xcs.matching import does_match
+from lcs_demo.xcs.population import Population
+from lcs_demo.xcs.prediction import generate_prediction_array, greedy_action
 from lcs_demo.xcs.trace import StepTrace
 
 
@@ -139,3 +145,29 @@ def event_lines(trace: StepTrace) -> list[str]:
 def scroll_window(rows: int, offset: int, height: int) -> int:
     """Gültiger Anfang eines Fensters der Höhe height in einer Liste mit rows Zeilen."""
     return max(0, min(offset, rows - height))
+
+
+# Für den Vortrag ausgewählte Regeln (Bedingung, Aktion), siehe docs/gestaltung.md.
+FEATURED = (("#10###", 1), ("11####", 1), ("111###", 0))
+EXAMPLE_STATE = "111111"  # unter der Lücke · fällt schnell · Rohr nah
+
+
+@dataclass(frozen=True)
+class RulesView:
+    rules: list[Classifier]  # kompaktiert
+    featured: list[Classifier]
+    example_state: str
+    example_predictions: list[float | None]  # über alle passenden Regeln der Population
+    example_action: int | None
+
+
+def rules_view(population: Population, flappy: FlappyConfig, seeds: Iterable[int]) -> RulesView:
+    """Die gelernten Regeln und ein vollständig gerechnetes Beispiel."""
+    rules = compact_rules(population, visited_states(population, flappy, seeds))
+    by_key = {(cl.condition, cl.action): cl for cl in rules}
+    featured = [by_key[key] for key in FEATURED if key in by_key]
+    if len(featured) < len(FEATURED):  # andere Population: die häufigsten Regeln zeigen
+        featured = rules[:3]
+    matching = [cl for cl in population if does_match(cl, EXAMPLE_STATE)]
+    predictions = generate_prediction_array(matching, 2)
+    return RulesView(rules, featured, EXAMPLE_STATE, predictions, greedy_action(predictions))

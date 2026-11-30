@@ -105,8 +105,17 @@ class FlappyEnv:
             reward += self.step_frame(action == 1 and frame == 0) * self.config.reward_pass
             if self.crashed:
                 break
+        return reward + self._state_reward()
+
+    def reward(self, passed_pipes: int) -> float:
+        """Reward einer Entscheidung, deren Frames gerade gerechnet wurden."""
+        return passed_pipes * self.config.reward_pass + self._state_reward()
+
+    def _state_reward(self) -> float:
+        """Der Teil des Rewards, der vom Zustand am Ende der Entscheidung abhängt."""
         if self.crashed:
-            return reward + self.config.reward_crash
+            return self.config.reward_crash
+        reward = 0.0
         half_gap = self.config.gap_height / 2
         if abs(self.bird_y - self.next_pipe().gap_center) < half_gap:
             reward += self.config.reward_in_gap
