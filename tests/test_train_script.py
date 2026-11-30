@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from train import VARIANTS, main
+from train import VARIANTS, export, main
 
 
 def test_variants_match_protocol() -> None:
@@ -51,3 +51,19 @@ def test_command_line_accepts_a_seed(tmp_path: Path, monkeypatch: pytest.MonkeyP
         main(["--variant", "N1", "--seeds", "42", "--output", str(tmp_path)])
     assert seeds == [42]
     assert (tmp_path / "N1").is_dir()
+
+
+def test_export_copies_best_population_and_curve(tmp_path: Path) -> None:
+    run = tmp_path / "results" / "M1"
+    run.mkdir(parents=True)
+    header = "seed,decisions,episode,mean_pipes,macro_classifiers,micro_classifiers\n"
+    rows = "1,10,1,5.0,3,9\n2,10,1,7.0,8,9\n2,20,2,7.0,4,9\n"
+    (run / "evaluations.csv").write_text(header + rows, encoding="utf-8")
+    for seed in (1, 2):
+        (run / f"seed{seed}_best.json").write_text(f"population {seed}", encoding="utf-8")
+    export(run, tmp_path / "assets")
+    # Seed 2 hat den höchsten Mittelwert.
+    assert (tmp_path / "assets" / "pretrained.json").read_text(encoding="utf-8") == "population 2"
+    assert (tmp_path / "assets" / "training_curve.csv").read_text(encoding="utf-8") == (
+        header + "2,10,1,7.0,8,9\n2,20,2,7.0,4,9\n"
+    )

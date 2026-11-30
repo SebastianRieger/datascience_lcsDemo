@@ -6,6 +6,7 @@ Alle Varianten sind im Plan zu Phase 2 vor der jeweiligen Messung festgelegt wor
 
 import argparse
 import csv
+import shutil
 import time
 from collections.abc import Sequence
 from dataclasses import astuple, fields
@@ -57,12 +58,35 @@ def write_csv(path: Path, row_type: type, rows: Sequence[EpisodeRow | EvalRow]) 
         writer.writerows(astuple(row) for row in rows)
 
 
+def export(run: Path, assets: Path) -> None:
+    """Beste Population eines Laufs und die Bewertungskurve ihres Seeds nach assets/ kopieren.
+
+    Auswahl wie vorab festgelegt: höchster Validierungsmittelwert, dann weniger Regeln.
+    """
+    with (run / "evaluations.csv").open(encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+        header = list(reader.fieldnames or [])
+        rows = list(reader)
+    best = max(rows, key=lambda r: (float(r["mean_pipes"]), -int(r["macro_classifiers"])))
+    assets.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(run / f"seed{best['seed']}_best.json", assets / "pretrained.json")
+    with (assets / "training_curve.csv").open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, header, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(row for row in rows if row["seed"] == best["seed"])
+    print(f"Exportiert: Seed {best['seed']}, Validierung {best['mean_pipes']} Rohre")
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--variant", required=True, choices=VARIANTS)
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     parser.add_argument("--output", type=Path, default=Path("results"))
+    parser.add_argument("--export", action="store_true", help="nur nach assets/ exportieren")
     args = parser.parse_args(argv)
+    if args.export:
+        export(args.output / args.variant, Path("assets"))
+        return
 
     spec = VARIANTS[args.variant]
     output = args.output / args.variant
