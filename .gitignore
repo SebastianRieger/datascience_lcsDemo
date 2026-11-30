@@ -6,3 +6,6 @@ __pycache__/
 results/
 docs/*.pdf
 .superpowers/
+saves/
+build/
+dist/

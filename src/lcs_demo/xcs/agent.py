@@ -72,6 +72,7 @@ def run_step(
         target: Literal["previous", "current"],
         rules: list[Classifier],
         payoff: float,
+        rule_reward: float,
         rules_situation: str,
     ) -> None:
         # Gelöschte oder subsumierte Regeln dürfen nicht weiterlernen.
@@ -80,7 +81,15 @@ def run_step(
             return
         before = [(cl, cl.copy()) for cl in alive]
         update_set(alive, payoff, learner.population, config, rng)
-        updates.append(SetUpdate(target, payoff, [(old, cl.copy()) for cl, old in before]))
+        updates.append(
+            SetUpdate(
+                target,
+                payoff,
+                changes=[(old, cl.copy()) for cl, old in before],
+                reward=rule_reward,
+                subsumed=[old.condition for cl, old in before if cl not in learner.population],
+            )
+        )
         event = run_ga(
             alive,
             rules_situation,
@@ -96,9 +105,15 @@ def run_step(
     if learner.previous is not None:
         best = max(p for p in prediction_array if p is not None)
         payoff = learner.previous.reward + config.gamma * best
-        reinforce("previous", learner.previous.action_set, payoff, learner.previous.situation)
+        reinforce(
+            "previous",
+            learner.previous.action_set,
+            payoff,
+            learner.previous.reward,
+            learner.previous.situation,
+        )
     if done:
-        reinforce("current", action_set, reward, situation)
+        reinforce("current", action_set, reward, reward, situation)
         learner.previous = None
     else:
         learner.previous = PreviousStep(action_set, reward, situation)
@@ -114,6 +129,43 @@ def run_step(
         end_of_problem=done,
         updates=updates,
         ga_events=ga_events,
+    )
+
+
+def finish_episode(learner: Learner, env: Environment) -> None:
+    """Neue Episode, auch nach der Rohrgrenze: kein Bootstrapping über das Ende hinweg."""
+    learner.previous = None
+    env.reset()
+
+
+def act(
+    population: Population,
+    situation: str,
+    num_actions: int,
+    config: Config,
+    rng: np.random.Generator,
+    explore: bool,
+) -> StepTrace:
+    """Anwenden ohne Lernen und ohne Covering, mit Protokoll für die Anzeige.
+
+    Ohne passende Regel wird Aktion 0 gewählt.
+    """
+    match_set = [cl for cl in population if does_match(cl, situation)]
+    prediction_array = generate_prediction_array(match_set, num_actions)
+    action, explored = 0, False
+    if any(prediction is not None for prediction in prediction_array):
+        action, explored = select_action(prediction_array, explore, config, rng)
+    return StepTrace(
+        situation=situation,
+        match_set=[cl.copy() for cl in match_set],
+        covered=[],
+        prediction_array=prediction_array,
+        action=action,
+        explored=explored,
+        reward=0.0,
+        end_of_problem=False,
+        updates=[],
+        ga_events=[],
     )
 
 

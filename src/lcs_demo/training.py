@@ -8,7 +8,7 @@ import numpy as np
 
 from lcs_demo.env.flappy import FlappyEnv
 from lcs_demo.env.flappy_config import FlappyConfig
-from lcs_demo.xcs.agent import Learner, exploit_action, run_step
+from lcs_demo.xcs.agent import Learner, exploit_action, finish_episode, run_step
 from lcs_demo.xcs.config import Config
 from lcs_demo.xcs.persistence import load_environment
 from lcs_demo.xcs.population import Population
@@ -108,57 +108,85 @@ def random_agent_pipes(flappy: FlappyConfig, seeds: Iterable[int]) -> list[int]:
     return results
 
 
-def train(seed: int, spec: TrainingSpec) -> TrainingResult:
-    rng = np.random.default_rng(seed)
-    env = FlappyEnv(rng, spec.flappy)
-    learner = Learner()
-    episodes: list[EpisodeRow] = []
-    evaluations: list[EvalRow] = []
-    best: EvalRow | None = None
-    best_learner = Learner()
-    # Ein unerreichbar großer GA-Abstand schaltet den GA ab.
-    frozen_config = replace(spec.config, theta_GA=10**12)
+class Trainer:
+    """Training in beliebig großen Schritten, damit die Oberfläche dabei weiterlaufen kann."""
 
-    for decision in range(1, spec.decisions + 1):
-        explore = not spec.alternate_explore or len(episodes) % 2 == 0
+    def __init__(self, seed: int, spec: TrainingSpec) -> None:
+        self.seed = seed
+        self.spec = spec
+        self.rng = np.random.default_rng(seed)
+        self.env = FlappyEnv(self.rng, spec.flappy)
+        self.learner = Learner()
+        self.episodes: list[EpisodeRow] = []
+        self.evaluations: list[EvalRow] = []
+        self.decisions_done = 0
+        self._best: EvalRow | None = None
+        self._best_learner = Learner()
+        # Ein unerreichbar großer GA-Abstand schaltet den GA ab.
+        self._frozen_config = replace(spec.config, theta_GA=10**12)
+
+    @property
+    def finished(self) -> bool:
+        return self.decisions_done >= self.spec.decisions
+
+    def advance(self, decisions: int) -> None:
+        for _ in range(min(decisions, self.spec.decisions - self.decisions_done)):
+            self._decide()
+
+    def _decide(self) -> None:
+        spec, learner, env = self.spec, self.learner, self.env
+        self.decisions_done += 1
+        explore = not spec.alternate_explore or len(self.episodes) % 2 == 0
         config = spec.config
-        if spec.freeze_after is not None and decision > spec.freeze_after:
+        if spec.freeze_after is not None and self.decisions_done > spec.freeze_after:
             explore = False
-            config = frozen_config
-        run_step(learner, env, config, rng, explore=explore)
+            config = self._frozen_config
+        run_step(learner, env, config, self.rng, explore=explore)
         if env.end_of_problem() or env.truncated:
-            episodes.append(
+            self.episodes.append(
                 EpisodeRow(
-                    seed,
-                    len(episodes) + 1,
+                    self.seed,
+                    len(self.episodes) + 1,
                     env.pipes_passed,
                     len(learner.population),
                     mean_error(learner.population),
                     hash_share(learner.population),
-                    decision,
+                    self.decisions_done,
                 )
             )
-            learner.previous = None  # an der Rohrgrenze gibt es kein Abschluss-Update
-            env.reset()
+            finish_episode(learner, env)
+        if self.decisions_done % spec.eval_every == 0:
+            self._evaluate()
 
-        if decision % spec.eval_every == 0:
-            pipes = evaluate(learner.population, spec.flappy, spec.eval_seeds)
-            row = EvalRow(
-                seed,
-                decision,
-                len(episodes),
-                sum(pipes) / len(pipes),
-                len(learner.population),
-                sum(cl.numerosity for cl in learner.population),
-            )
-            evaluations.append(row)
-            if best is None or (row.mean_pipes, -row.macro_classifiers) > (
-                best.mean_pipes,
-                -best.macro_classifiers,
-            ):
-                best = row
-                best_learner = Learner([cl.copy() for cl in learner.population], learner.time)
+    def _evaluate(self) -> None:
+        population = self.learner.population
+        pipes = evaluate(population, self.spec.flappy, self.spec.eval_seeds)
+        row = EvalRow(
+            self.seed,
+            self.decisions_done,
+            len(self.episodes),
+            sum(pipes) / len(pipes),
+            len(population),
+            sum(cl.numerosity for cl in population),
+        )
+        self.evaluations.append(row)
+        best = self._best
+        if best is None or (row.mean_pipes, -row.macro_classifiers) > (
+            best.mean_pipes,
+            -best.macro_classifiers,
+        ):
+            self._best = row
+            self._best_learner = Learner([cl.copy() for cl in population], self.learner.time)
 
-    if best is None:
-        raise ValueError("Budget kleiner als eval_every: keine Bewertung durchgeführt.")
-    return TrainingResult(episodes, evaluations, learner, best_learner, best)
+    def result(self) -> TrainingResult:
+        if self._best is None:
+            raise ValueError("Budget kleiner als eval_every: keine Bewertung durchgeführt.")
+        return TrainingResult(
+            self.episodes, self.evaluations, self.learner, self._best_learner, self._best
+        )
+
+
+def train(seed: int, spec: TrainingSpec) -> TrainingResult:
+    trainer = Trainer(seed, spec)
+    trainer.advance(spec.decisions)
+    return trainer.result()

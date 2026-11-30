@@ -1,7 +1,16 @@
+from dataclasses import asdict
+
 import pytest
 from helpers import make_classifier, rng
 
-from lcs_demo.xcs.agent import Learner, exploit_action, run_step
+from lcs_demo.xcs.agent import (
+    Learner,
+    PreviousStep,
+    act,
+    exploit_action,
+    finish_episode,
+    run_step,
+)
 from lcs_demo.xcs.classifier import Classifier
 from lcs_demo.xcs.config import Config
 
@@ -90,3 +99,49 @@ def test_same_seed_same_population() -> None:
         ]
 
     assert train() == train()
+
+
+def test_update_records_reward_and_finish_episode_resets() -> None:
+    learner, env, generator = Learner(script_population()), ScriptEnvironment(), rng()
+    run_step(learner, env, MULTI_STEP, generator, explore=False)
+    assert learner.previous is not None
+    second = run_step(learner, env, MULTI_STEP, generator, explore=False)
+    assert [update.reward for update in second.updates] == [0.0, 1000.0]
+    assert second.updates[0].subsumed == []
+    assert env.step == 2
+    learner.previous = PreviousStep([], 0.0, "0")
+    finish_episode(learner, env)
+    assert env.step == 0
+    assert learner.previous is None
+
+
+def test_update_lists_subsumed_rules() -> None:
+    # Die Umgebung liefert beim ersten Schritt Reward 0: Beide sagen 0 voraus und sind genau.
+    general = make_classifier("#", 0, experience=30)
+    specific = make_classifier("0", 0, experience=30)
+    other = make_classifier("#", 1, experience=30)
+    learner = Learner([general, specific, other])
+
+    class OneShot(ScriptEnvironment):
+        def end_of_problem(self) -> bool:
+            return True
+
+    config = Config(N=400, theta_GA=10**9)
+    trace = run_step(learner, OneShot(), config, rng(), explore=False)
+    assert trace.updates[0].subsumed == ["0"]
+    assert [cl.condition for cl in learner.population] == ["#", "#"]
+
+
+def test_act_does_not_learn() -> None:
+    population = script_population()
+    before = [asdict(cl) for cl in population]
+    trace = act(population, "1", 2, MULTI_STEP, rng(), explore=False)
+    assert (trace.action, trace.prediction_array) == (0, [500.0, 0.0])
+    assert trace.updates == [] and trace.covered == [] and trace.ga_events == []
+    assert [asdict(cl) for cl in population] == before
+    assert [cl.condition for cl in trace.match_set] == ["1", "1"]
+
+
+def test_act_without_match_does_not_jump() -> None:
+    trace = act([], "1", 2, MULTI_STEP, rng(), explore=True)
+    assert (trace.action, trace.prediction_array, trace.match_set) == (0, [None, None], [])

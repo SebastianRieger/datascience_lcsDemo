@@ -3,10 +3,19 @@ name = "lcs-demo"
 version = "0.1.0"
 description = "Interaktive XCS-Demo für einen Hochschulvortrag"
 requires-python = ">=3.12,<3.13"
-dependencies = ["numpy"]
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy",
+    "pygame-ce>=2.5.8",
+]
 
 [dependency-groups]
-dev = ["pytest", "ruff", "mypy"]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "pyinstaller>=6.22.3",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -34,3 +43,10 @@ select = ["E", "F", "I", "B", "UP", "NPY", "TID"]
 strict = true
 python_version = "3.12"
 mypy_path = ["src", "tests", "scripts"]
+
+[project.scripts]
+lcs-demo = "lcs_demo.ui.app:run"
+
+[[tool.mypy.overrides]]
+module = ["PyInstaller", "PyInstaller.*"]
+ignore_missing_imports = true

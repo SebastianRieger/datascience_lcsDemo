@@ -9,6 +9,7 @@ from lcs_demo.training import (
     TEST_SEEDS,
     VALIDATION_SEEDS,
     EvalRow,
+    Trainer,
     TrainingSpec,
     evaluate,
     is_stable,
@@ -106,3 +107,13 @@ def test_stability_needs_all_of_the_last_ten_checkpoints() -> None:
     assert is_stable(rows([0.0] * 10 + [50.0] * 10), 50)
     assert not is_stable(rows([200.0] * 19 + [49.0]), 50)
     assert not is_stable(rows([200.0] * 9), 50)  # zu wenige Bewertungen
+
+
+def test_trainer_in_slices_equals_train() -> None:
+    trainer = Trainer(3, SMALL)
+    while not trainer.finished:
+        trainer.advance(300)
+    assert trainer.decisions_done == SMALL.decisions
+    whole = train(3, SMALL)
+    assert trainer.result().episodes == whole.episodes
+    assert trainer.result().evaluations == whole.evaluations
