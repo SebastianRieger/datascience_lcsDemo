@@ -26,7 +26,13 @@ def test_variants_match_protocol() -> None:
         "N1": (0.71, 0.5, 0.33, True, 0.0, 100.0, False),
         "N2": (0.71, 0.5, 0.33, True, 0.0, 0.0, True),
         "N3": (0.71, 0.5, 0.1, False, 0.0, 0.0, False),
+        "M1": (0.71, 0.5, 0.33, True, 0.0, 100.0, False),
+        "M2": (0.71, 0.5, 0.1, False, 0.0, 100.0, False),
+        "M3": (0.71, 0.5, 0.1, False, 0.0, 100.0, False),
     }
+    slow = {name for name, spec in VARIANTS.items() if spec.config.beta == 0.05}
+    assert slow == {"M1", "M3"}
+    assert all(s.config.beta in (0.2, 0.05) for s in VARIANTS.values())
     for spec in VARIANTS.values():
         assert (spec.config.N, spec.decisions, spec.eval_every) == (400, 200_000, 10_000)
         assert (spec.flappy.reward_pass, spec.flappy.reward_crash) == (1000.0, 0.0)

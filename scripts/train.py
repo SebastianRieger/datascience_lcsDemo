@@ -31,6 +31,22 @@ VARIANTS: dict[str, TrainingSpec] = {
         Config(N=400, p_hash=0.1, do_GA_subsumption=False, do_action_set_subsumption=False),
         FlappyConfig(),
     ),
+    # Dritte Runde, jeweils auf Basis von N1
+    "M1": TrainingSpec(Config(N=400, beta=0.05), FlappyConfig(reward_in_gap=100.0)),
+    "M2": TrainingSpec(
+        Config(N=400, p_hash=0.1, do_GA_subsumption=False, do_action_set_subsumption=False),
+        FlappyConfig(reward_in_gap=100.0),
+    ),
+    "M3": TrainingSpec(
+        Config(
+            N=400,
+            beta=0.05,
+            p_hash=0.1,
+            do_GA_subsumption=False,
+            do_action_set_subsumption=False,
+        ),
+        FlappyConfig(reward_in_gap=100.0),
+    ),
 }
 
 
