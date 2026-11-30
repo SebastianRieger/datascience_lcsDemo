@@ -23,11 +23,12 @@ class TrainingSpec:
     decisions: int = 200_000  # Trainingsbudget je Seed
     eval_every: int = 10_000
     eval_seeds: Sequence[int] = VALIDATION_SEEDS
+    alternate_explore: bool = False  # Episoden abwechselnd explorierend und gierig
 
 
 @dataclass(frozen=True)
 class EpisodeRow:
-    """Eine Trainingsepisode (mit Exploration)."""
+    """Eine Trainingsepisode (bei alternate_explore ist jede zweite gierig)."""
 
     seed: int
     episode: int
@@ -104,7 +105,8 @@ def train(seed: int, spec: TrainingSpec) -> TrainingResult:
     best_learner = Learner()
 
     for decision in range(1, spec.decisions + 1):
-        run_step(learner, env, spec.config, rng, explore=True)
+        explore = not spec.alternate_explore or len(episodes) % 2 == 0
+        run_step(learner, env, spec.config, rng, explore=explore)
         if env.end_of_problem() or env.truncated:
             episodes.append(
                 EpisodeRow(

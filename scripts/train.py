@@ -1,7 +1,7 @@
 """Training der Flappy-Varianten ohne Oberfläche.
 
-Aufruf: uv run python scripts/train.py --variant B0 [--seeds 5]
-Die Varianten sind im Plan zu Phase 2 vor der Messung festgelegt worden.
+Aufruf: uv run python scripts/train.py --variant B0 [--seeds 0 1 2 3 4] [--output results]
+Alle Varianten sind im Plan zu Phase 2 vor der jeweiligen Messung festgelegt worden.
 """
 
 import argparse
@@ -24,6 +24,13 @@ VARIANTS: dict[str, TrainingSpec] = {
     "L2": TrainingSpec(Config(N=400, p_explr=0.1), FlappyConfig()),
     "L3": TrainingSpec(Config(N=400, gamma=0.95, p_explr=0.1), FlappyConfig()),
     "R1": TrainingSpec(Config(N=400), FlappyConfig(reward_survive=100.0)),
+    # Zweite Runde
+    "N1": TrainingSpec(Config(N=400), FlappyConfig(reward_in_gap=100.0)),
+    "N2": TrainingSpec(Config(N=400), FlappyConfig(), alternate_explore=True),
+    "N3": TrainingSpec(
+        Config(N=400, p_hash=0.1, do_GA_subsumption=False, do_action_set_subsumption=False),
+        FlappyConfig(),
+    ),
 }
 
 
@@ -37,11 +44,12 @@ def write_csv(path: Path, row_type: type, rows: Sequence[EpisodeRow | EvalRow]) 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--variant", required=True, choices=VARIANTS)
-    parser.add_argument("--seeds", type=int, default=5)
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
+    parser.add_argument("--output", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
 
     spec = VARIANTS[args.variant]
-    output = Path("results") / args.variant
+    output = args.output / args.variant
     output.mkdir(parents=True, exist_ok=True)
     episodes: list[EpisodeRow] = []
     evaluations: list[EvalRow] = []
@@ -49,18 +57,20 @@ def main(argv: Sequence[str] | None = None) -> None:
     reliable = 0
     start = time.perf_counter()
 
-    for seed in range(args.seeds):
+    for seed in args.seeds:
         seed_start = time.perf_counter()
         result = train(seed, spec)
         episodes += result.episodes
         evaluations += result.evaluations
         save_population(output / f"seed{seed}_best.json", result.best_learner, spec.config)
         final = result.evaluations[-1]
+        stable = sum(row.mean_pipes >= TARGET_PIPES for row in result.evaluations[-10:])
         reliable += final.mean_pipes >= TARGET_PIPES
         line = (
             f"Seed {seed}: Ende {final.mean_pipes:.1f} Rohre, bester Stand "
             f"{result.best.mean_pipes:.1f} nach {result.best.decisions} Entscheidungen, "
             f"Makro-Classifier {final.macro_classifiers}, "
+            f"letzte 10 Bewertungen >= {TARGET_PIPES}: {stable}, "
             f"Episoden {len(result.episodes)}, {time.perf_counter() - seed_start:.0f} s"
         )
         print(line, flush=True)
@@ -69,7 +79,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         write_csv(output / "episodes.csv", EpisodeRow, episodes)
         write_csv(output / "evaluations.csv", EvalRow, evaluations)
 
-    summary.append(f"Seeds mit Endwert >= {TARGET_PIPES}: {reliable} von {args.seeds}")
+    summary.append(f"Seeds mit Endwert >= {TARGET_PIPES}: {reliable} von {len(args.seeds)}")
     summary.append(f"Laufzeit gesamt: {time.perf_counter() - start:.0f} s")
     print(summary[-2])
     print(summary[-1])

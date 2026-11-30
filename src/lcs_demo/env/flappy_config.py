@@ -25,3 +25,4 @@ class FlappyConfig:
     reward_pass: float = 1000.0
     reward_survive: float = 0.0
     reward_crash: float = 0.0
+    reward_in_gap: float = 0.0  # je Entscheidung, die in Lückenhöhe endet

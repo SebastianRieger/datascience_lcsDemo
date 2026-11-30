@@ -112,3 +112,18 @@ def test_truncated_is_not_end_of_problem() -> None:
     assert not env.truncated
     env.execute(0)
     assert env.truncated and not env.end_of_problem()
+
+
+def test_reward_for_being_at_gap_height() -> None:
+    config = FlappyConfig(reward_in_gap=100.0)
+    inside = env_with(config, Pipe(300.0, 300.0))
+    assert inside.execute(0) == 100.0
+    outside = env_with(config, Pipe(300.0, 460.0))  # Lücke 380..540, Vogel bei 300
+    assert outside.execute(0) == 0.0
+
+
+def test_no_gap_reward_on_crash() -> None:
+    env = env_with(FlappyConfig(reward_in_gap=100.0), Pipe(90.0, 300.0))
+    env.bird_y = 225.0  # Mitte in der Lücke (220..380), Oberkante des Vogels nicht
+    assert env.execute(0) == 0.0
+    assert env.crashed

@@ -105,7 +105,12 @@ class FlappyEnv:
             reward += self.step_frame(action == 1 and frame == 0) * self.config.reward_pass
             if self.crashed:
                 break
-        return reward + (self.config.reward_crash if self.crashed else self.config.reward_survive)
+        if self.crashed:
+            return reward + self.config.reward_crash
+        half_gap = self.config.gap_height / 2
+        if abs(self.bird_y - self.next_pipe().gap_center) < half_gap:
+            reward += self.config.reward_in_gap
+        return reward + self.config.reward_survive
 
     def end_of_problem(self) -> bool:
         """Nur ein Absturz beendet das Problem; die Rohrgrenze ist kein Absturz."""

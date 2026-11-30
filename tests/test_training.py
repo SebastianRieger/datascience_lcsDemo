@@ -1,5 +1,7 @@
 from dataclasses import asdict
+from typing import Any
 
+import pytest
 from helpers import make_classifier
 
 from lcs_demo.env.flappy_config import FlappyConfig
@@ -11,6 +13,7 @@ from lcs_demo.training import (
     random_agent_pipes,
     train,
 )
+from lcs_demo.xcs.agent import run_step
 from lcs_demo.xcs.config import Config
 
 SMALL = TrainingSpec(Config(N=50), FlappyConfig(), decisions=2000, eval_every=500,
@@ -59,3 +62,19 @@ def test_train_is_deterministic() -> None:
 def test_random_agent_falls_quickly() -> None:
     pipes = random_agent_pipes(FlappyConfig(), range(20))
     assert len(pipes) == 20 and sum(pipes) / 20 < 1.0
+
+
+def test_alternating_episodes_explore_every_other_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[bool] = []
+    original: Any = run_step
+
+    def spy(*args: Any, explore: bool) -> Any:
+        seen.append(explore)
+        return original(*args, explore=explore)
+
+    monkeypatch.setattr("lcs_demo.training.run_step", spy)
+    # max_pipes=0: jede Episode endet nach genau einer Entscheidung.
+    spec = TrainingSpec(Config(N=50), FlappyConfig(max_pipes=0), decisions=6, eval_every=6,
+                        eval_seeds=range(1), alternate_explore=True)
+    train(0, spec)
+    assert seen == [True, False, True, False, True, False]
