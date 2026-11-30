@@ -282,3 +282,17 @@ Vom Auftraggeber freigegeben, nachdem keine Variante der ersten Runde die Abnahm
 | N1 | zusätzlich 100 je Entscheidung, nach der der Vogel (Mitte) in der Lückenhöhe des nächsten Rohrs ist; nicht beim Absturz. Gleiche Höhe wie R1 |
 | N2 | Episoden abwechselnd explorierend (1, 3, …) und gierig (2, 4, …); in beiden wird gelernt |
 | N3 | `p_hash = 0.1`, GA- und Action-Set-Subsumption aus |
+
+## Dritte Runde (30.11.2026, vor der Messung festgelegt)
+
+Vom Auftraggeber freigegeben (letzte, zeitlich begrenzte Runde bis zum Abend des 30.11.;
+Rückfall: bester Stand von N1). Seed 42, Budget, Bewertung und Berichtsgrößen wie in Runde 2.
+
+| Variante | Änderung gegenüber N1 | Begründung |
+|---|---|---|
+| M1 | `beta = 0.05` | Die Kodierung vergröbert die Physik, Rewards streuen; eine hohe Lernrate lässt Vorhersagen springen |
+| M2 | `p_hash = 0.1`, beide Subsumptionen aus | gegen die Übermacht der `######`-Regeln |
+| M3 | M1 und M2 zusammen | |
+
+Für die Abbildungen wird die gewählte Variante zusätzlich mit den Seeds 0–4 trainiert
+(Freigabe des Auftraggebers).
