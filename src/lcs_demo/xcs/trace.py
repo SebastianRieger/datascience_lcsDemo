@@ -21,6 +21,8 @@ class SetUpdate:
     target: Literal["previous", "current"]  # welches Action Set aktualisiert wurde
     payoff: float  # P
     changes: list[tuple[Classifier, Classifier]]  # Kopien (vorher, nachher)
+    reward: float  # r, aus dem P gebildet wurde
+    subsumed: list[str]  # Bedingungen, die in diesem Update entfernt wurden
 
 
 @dataclass(frozen=True)
