@@ -3,7 +3,10 @@ name = "lcs-demo"
 version = "0.1.0"
 description = "Interaktive XCS-Demo für einen Hochschulvortrag"
 requires-python = ">=3.12,<3.13"
-dependencies = ["numpy"]
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy",
+]
 
 [dependency-groups]
 dev = ["pytest", "ruff", "mypy"]
