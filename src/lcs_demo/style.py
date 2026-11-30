@@ -11,7 +11,9 @@ TEXT = "#191919"
 TEXT_MUTED = "#555555"
 GRID = "#e4e4e4"
 AGENT = "#1b64be"  # der lernende bzw. gelernte Agent
-BASELINE = "#c4500f"  # Vergleich ohne Lernen und Zielmarken
+BASELINE = "#c4500f"  # Vergleich ohne Lernen und Zielmarken; in der Demo: durch Reward geändert
+CHOSEN_TINT = "#dce8f7"  # Hintergrund des Action Sets (Blau = vom Agenten gewählt)
+PIPE = "#cfcfcf"
 
 FONT_DIR = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 FONT_SANS = FONT_DIR / "Inter-Regular.ttf"

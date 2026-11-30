@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "matplotlib>=3.11.2",
     "numpy",
+    "pygame-ce>=2.5.8",
 ]
 
 [dependency-groups]
@@ -37,3 +38,6 @@ select = ["E", "F", "I", "B", "UP", "NPY", "TID"]
 strict = true
 python_version = "3.12"
 mypy_path = ["src", "tests", "scripts"]
+
+[project.scripts]
+lcs-demo = "lcs_demo.ui.app:run"

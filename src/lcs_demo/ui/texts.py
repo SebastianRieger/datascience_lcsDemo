@@ -40,6 +40,10 @@ REWARD_CRASH = "Absturz: {value} und Ende der Episode"
 LAST_ACTION = "Letzte Aktion"
 LAST_REWARD = "Letzter Reward"
 PIPES = "Rohre"
+CRASH = "Absturz"
+GAP_CENTER = "Lückenmitte"
+NEAR = "Rohr nah"
+FAR = "fern"
 CRASHES = "Abstürze"
 
 # Kopfzeile
