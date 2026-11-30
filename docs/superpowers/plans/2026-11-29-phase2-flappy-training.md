@@ -266,3 +266,19 @@ def test_pretrained_is_reproducible():  # zweimal evaluate → identische Listen
 - [ ] **Step 3:** `superpowers:verification-before-completion`:
   `uv run pytest; uv run ruff check .; uv run mypy src tests scripts`.
 - [ ] **Step 4:** Phasenbericht (Belege, Trainingsdauer, Abweichungen, Skills), auf OK warten.
+
+## Zweite Runde (30.11.2026, vor der Messung festgelegt)
+
+Vom Auftraggeber freigegeben, nachdem keine Variante der ersten Runde die Abnahme erreicht hat.
+
+- **Ein** Trainings-Seed, 42, für alle Varianten (Vorgabe des Auftraggebers). B0 läuft als
+  Vergleich mit. Budget, N und Bewertung (Validierungs-Seeds 1000–1009) wie bisher.
+- Statt „4 von 5 Seeds“ wird berichtet: Endwert, bester Zwischenstand und wie viele der
+  letzten 10 Bewertungspunkte ≥ 50 Rohre erreichen (Maß für Stabilität).
+- Einschränkung: Ein Seed zeigt nicht, wie stark das Ergebnis vom Zufall abhängt.
+
+| Variante | Änderung gegenüber B0 |
+|---|---|
+| N1 | zusätzlich 100 je Entscheidung, nach der der Vogel (Mitte) in der Lückenhöhe des nächsten Rohrs ist; nicht beim Absturz. Gleiche Höhe wie R1 |
+| N2 | Episoden abwechselnd explorierend (1, 3, …) und gierig (2, 4, …); in beiden wird gelernt |
+| N3 | `p_hash = 0.1`, GA- und Action-Set-Subsumption aus |
