@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -9,6 +10,7 @@ from lcs_demo.env.flappy import FlappyEnv
 from lcs_demo.env.flappy_config import FlappyConfig
 from lcs_demo.xcs.agent import Learner, exploit_action, run_step
 from lcs_demo.xcs.config import Config
+from lcs_demo.xcs.persistence import load_environment
 from lcs_demo.xcs.population import Population
 from lcs_demo.xcs.stats import hash_share, mean_error
 
@@ -58,6 +60,11 @@ class TrainingResult:
     learner: Learner  # Stand am Ende
     best_learner: Learner  # Stand der besten Bewertung
     best: EvalRow
+
+
+def load_flappy_config(population_file: Path) -> FlappyConfig:
+    """Die Umgebungseinstellungen, mit denen eine gespeicherte Population trainiert wurde."""
+    return FlappyConfig(**load_environment(population_file))  # type: ignore[arg-type]
 
 
 def play_greedy(population: Population, flappy: FlappyConfig, seed: int) -> tuple[int, list[str]]:

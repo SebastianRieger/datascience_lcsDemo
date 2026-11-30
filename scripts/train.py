@@ -9,7 +9,7 @@ import csv
 import shutil
 import time
 from collections.abc import Sequence
-from dataclasses import astuple, fields
+from dataclasses import asdict, astuple, fields
 from pathlib import Path
 
 from lcs_demo.env.flappy_config import FlappyConfig
@@ -102,7 +102,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         result = train(seed, spec)
         episodes += result.episodes
         evaluations += result.evaluations
-        save_population(output / f"seed{seed}_best.json", result.best_learner, spec.config)
+        save_population(
+            output / f"seed{seed}_best.json",
+            result.best_learner,
+            spec.config,
+            asdict(spec.flappy),
+        )
         final = result.evaluations[-1]
         stable = sum(row.mean_pipes >= TARGET_PIPES for row in result.evaluations[-10:])
         reliable += final.mean_pipes >= TARGET_PIPES

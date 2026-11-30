@@ -1,4 +1,23 @@
-# Ergebnisse Phase 2 (Zwischenstand 29.11.2026)
+# Ergebnisse Phase 2 (Stand 30.11.2026)
+
+## Zusammenfassung
+
+- **Abnahme bestanden mit einem eingefrorenen Stand:** `assets/pretrained.json` erreicht auf
+  allen 20 Test-Seeds die Grenze von 200 Rohren (gefordert: im Mittel ≥ 50). Zufallsagent
+  auf denselben Seeds: 0.
+- **XCS lernt diese Aufgabe nicht stabil.** Am Ende des Trainings erreicht keine Variante
+  das Ziel verlässlich. Der ausgelieferte Stand ist ein Zwischenstand, der danach wieder
+  verlernt wird.
+- Auswahl: bester von 20 Bewertungspunkten des Laufs M1 (Seed 42), nach 90.000
+  Entscheidungen. M1 wurde nach neun gemessenen Varianten gewählt, jeweils anhand der
+  Validierungs-Seeds. Die Test-Seeds wurden erst für diese Wahl benutzt.
+- Trainingsdauer M1, Seed 42: 200.000 Entscheidungen in 90 bis 142 s (je nach Parallellast).
+- Im Vortrag nicht sagen: „XCS lernt Flappy zuverlässig“. Die Lernkurve zeigt Spitzen und
+  Abstürze.
+
+Ab hier folgen die Messrunden in zeitlicher Reihenfolge.
+
+## Runde 1
 
 **Keine der fünf vorab festgelegten Varianten erreicht die Abnahme.**
 
@@ -89,3 +108,46 @@ Beste Zwischenstände (Validierungs-Seeds, Test-Seeds unbenutzt):
 | M1 | 200,0 | 79 | 0,70 | 3 | 73 % |
 | M2 | 200,0 | 143 | 0,47 | 0 | 76 % |
 | M3 | 196,6 | 146 | 0,50 | 0 | 79 % |
+
+## M1 mit den Seeds 0–4 (für die Abbildungen)
+
+| Seed | bester Zwischenstand | nach Entscheidungen | Rohre am Ende | letzte 10 Bewertungen ≥ 50 |
+|---|---|---|---|---|
+| 0 | 200,0 | 60.000 | 0,0 | 0 |
+| 1 | 200,0 | 70.000 | 0,0 | 0 |
+| 2 | 126,1 | 100.000 | 0,0 | 0 |
+| 3 | 200,0 | 90.000 | 0,0 | 0 |
+| 4 | 200,0 | 30.000 | 0,9 | 2 |
+
+Das Muster aus Seed 42 wiederholt sich: Eine gute Strategie wird gefunden (4 von 5 Seeds
+bis 200 Rohre) und nicht gehalten.
+
+## Regelansicht
+
+Kompaktierung durch Streichen: Regeln mit kleinster Numerosity und Erfahrung zuerst; eine
+Regel fällt weg, wenn sich in keinem besuchten Zustand die gewählte Aktion ändert.
+Ergebnis für `pretrained.json`: **20 von 79** Makro-Classifiern, die allein 200 Rohre auf
+den Validierungs-Seeds fliegen. Gilt für die 21 dort besuchten Zustände.
+
+Zwei frühere Fassungen (die 8 „wichtigsten“ Regeln) sind verworfen: Ihre Auswahl stimmte zu
+73 bzw. 80 % mit der Population überein, flog allein aber nur 0 bis 5 Rohre.
+
+Eine Regel sagt einen Payoff voraus, sie ist kein Befehl. Dieselbe Bedingung kann mit
+beiden Aktionen vorkommen; die Anzeige muss p mitzeigen.
+
+## Warum das Lernen nicht stabil ist: Vermutungen, nicht belegt
+
+- **Gemessen:** 91,5 % der 10.832 Trainingsepisoden von M1 (Seed 42) schaffen 0 Rohre,
+  0,7 % zwei oder mehr, höchstens 4. XCS trainiert also fast nur den Anflug auf das erste
+  Rohr, wird aber über 200 Rohre bewertet.
+- **Gemessen:** Wichtige Regeln haben ε zwischen 50 und 77, weit über epsilon_0 = 10.
+- **Vermutung:** Die 6 Bits vergröbern die Physik, dadurch streuen die Rewards, keine
+  Nische wird „genau“, und GA und Deletion verschieben die Politik fortlaufend.
+- **Nicht getestet:** ein **größeres** epsilon_0 (getestet wurde nur 1) und weniger
+  Exploration je Episode.
+
+## Einschränkung der Diagnosen
+
+Die Messungen mit Q-Tabelle, „XCS ohne Verallgemeinerung“, ohne Action-Set-Subsumption und
+epsilon_0 = 1 stammen aus Wegwerf-Skripten, die nicht im Repository liegen. Sie sind aus dem
+Repository nicht reproduzierbar.

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from lcs_demo.env.flappy_config import FlappyConfig
-from lcs_demo.training import TEST_SEEDS, evaluate
+from lcs_demo.training import TEST_SEEDS, evaluate, load_flappy_config
 from lcs_demo.xcs.persistence import load_population
 
 PRETRAINED = Path(__file__).parent.parent / "assets" / "pretrained.json"
@@ -22,3 +22,7 @@ def test_pretrained_is_the_chosen_variant_and_reproducible() -> None:
     assert (config.N, config.beta) == (400, 0.05)  # M1
     first = evaluate(learner.population, FlappyConfig(), range(3))
     assert first == evaluate(learner.population, FlappyConfig(), range(3))
+
+
+def test_pretrained_stores_its_training_rewards() -> None:
+    assert load_flappy_config(PRETRAINED) == FlappyConfig(reward_in_gap=100.0)

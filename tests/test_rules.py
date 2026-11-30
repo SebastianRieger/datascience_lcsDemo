@@ -1,16 +1,8 @@
 from helpers import make_classifier
 
 from lcs_demo.env.flappy_config import FlappyConfig
-from lcs_demo.rules import agreement, compact_rules, rule_to_text, visited_states
-from lcs_demo.xcs.config import Config
-
-CONFIG = Config(N=400)
-
-
-def rule(condition: str, action: int = 1, **values: float) -> object:
-    values.setdefault("experience", 50)
-    values.setdefault("prediction", 100.0)
-    return make_classifier(condition, action, **values)  # type: ignore[arg-type]
+from lcs_demo.rules import compact_rules, rule_to_text, visited_states
+from lcs_demo.xcs.agent import exploit_action
 
 
 def test_rule_to_text() -> None:
@@ -20,51 +12,37 @@ def test_rule_to_text() -> None:
     )
 
 
-def test_impossible_rule_is_excluded() -> None:
-    possible, impossible = make_classifier("######", 1, experience=50), make_classifier(
-        "0#1###", 1, experience=50
-    )
-    assert compact_rules([impossible, possible], {"000000": 1}, CONFIG) == [possible]
-
-
-def test_inexperienced_rule_is_excluded() -> None:
-    young = make_classifier("######", 1, experience=20)
-    assert compact_rules([young], {"000000": 1}, CONFIG) == []
-
-
-def test_rule_outside_winning_action_set_is_excluded() -> None:
-    winner = make_classifier("######", 1, experience=50, prediction=100)
-    loser = make_classifier("######", 0, experience=50, prediction=1)
-    assert compact_rules([loser, winner], {"000000": 1}, CONFIG) == [winner]
-
-
-def test_sorted_by_contribution_to_decisions() -> None:
-    # Beide im selben Action Set: Die Fitness bestimmt das Gewicht, nicht die Numerosity.
-    strong = make_classifier("######", 1, experience=50, fitness=0.9, numerosity=1)
-    numerous = make_classifier("0#####", 1, experience=90, fitness=0.1, numerosity=5)
-    assert compact_rules([numerous, strong], {"000000": 1}, CONFIG) == [strong, numerous]
-    assert compact_rules([numerous, strong], {"000000": 1}, CONFIG, top=1) == [strong]
-
-
-def test_contribution_is_weighted_by_visits() -> None:
-    rare = make_classifier("0#####", 1, experience=50, prediction=10)
-    frequent = make_classifier("1#####", 0, experience=50, prediction=10)
-    result = compact_rules([rare, frequent], {"000000": 1, "100000": 9}, CONFIG)
-    assert result == [frequent, rare]
-
-
-def test_agreement_full_population_is_one() -> None:
-    population = [make_classifier("######", 1, prediction=10)]
-    assert agreement(population, population, {"000000": 3, "111111": 1}) == 1.0
-
-
-def test_agreement_is_weighted_by_visits() -> None:
-    jump = make_classifier("0#####", 1, prediction=10)
-    stay = make_classifier("1#####", 0, prediction=10)
-    other = make_classifier("1#####", 1, prediction=50)
+def test_compact_rules_keep_every_decision() -> None:
+    # Zustand 100000: "jump" gewinnt nur, solange "stay" das schwache p behält.
+    jump = make_classifier("1#####", 1, prediction=50, numerosity=1)
+    stay = make_classifier("1#####", 0, prediction=10, numerosity=9)
+    other = make_classifier("0#####", 0, prediction=5, numerosity=5)
     population = [jump, stay, other]
-    # Ohne "other" weicht die Auswahl nur im Zustand 100000 ab.
-    assert agreement([jump, stay], population, {"000000": 3, "100000": 1}) == 0.75
+    visits = {"100000": 1, "000000": 1}
+    rules = compact_rules(population, visits)
+    for state in visits:
+        assert exploit_action(rules, state, 2) == exploit_action(population, state, 2)
+
+
+def test_redundant_and_unused_rules_are_removed() -> None:
+    needed = make_classifier("######", 1, prediction=10, numerosity=9, experience=90)
+    redundant = make_classifier("0#####", 1, prediction=10, numerosity=1)
+    impossible = make_classifier("0#1###", 0, prediction=99, numerosity=50)
+    assert compact_rules([redundant, needed, impossible], {"000000": 1}) == [needed]
+
+
+def test_low_numerosity_and_experience_are_removed_first() -> None:
+    old = make_classifier("######", 1, numerosity=5, experience=80)
+    young = make_classifier("0#####", 1, numerosity=5, experience=30)
+    small = make_classifier("#0####", 1, numerosity=1, experience=90)
+    assert compact_rules([old, young, small], {"000000": 1}) == [old]
+
+
+def test_result_is_sorted_by_numerosity_then_experience() -> None:
+    first = make_classifier("0#####", 1, numerosity=2, experience=10)
+    second = make_classifier("1#####", 0, numerosity=7, experience=10)
+    rules = compact_rules([first, second], {"000000": 1, "100000": 1})
+    assert rules == [second, first]
 
 
 def test_visited_states_counts_decisions() -> None:
