@@ -223,10 +223,19 @@ Nach der Auswahlregel: **`p_explr = 0.1`**. Kleiner ist nicht besser. Die Demo l
    | 0,1, beta 0,05 | 92 % | 92 % | 2/5 |
    | 0,1, Mittelwert | 97 % | 100 % | 5/5 |
 
-3. **Die Verallgemeinerung kostet am meisten** (V0 gegen S2: 73 % gegen 20 %). V0 ändert
-   mehrere Dinge zugleich (kein `#`, kein Crossover, keine Mutation, keine Subsumption);
-   welches davon wie viel beiträgt, ist nicht gemessen.
+3. **Die Verallgemeinerung kostet am meisten** (V0 gegen S2: 73 % gegen 20 %). Korrektur
+   (01.12.2026): V0 wirkt im Wesentlichen nur über das fehlende `#`. Ohne `#` haben alle Regeln
+   eines Action Sets dieselbe Bedingung, Crossover und Subsumption können dann nichts ändern.
+   Daneben schaltet `mu = 0` auch die Mutation der Aktion ab.
 
 Deutung, nicht eigens belegt: Die 6 Bits vergröbern die Physik, deshalb streuen die Payoffs.
 Mit Fehlern weit über epsilon_0 ist keine Regel genau, und allgemeine Regeln mischen Zustände,
 die verschiedene Aktionen brauchen. Die Lücke zur Q-Tabelle stützt das.
+
+## Sechste Runde (01.12.2026): Mittelweg, vorab festgelegt
+
+H1 = M1 mit `p_explr = 0.1`, `p_hash = 0.1`, ohne beide Subsumptionen (entspricht M2 mit
+kleinerer Explore-Rate). Frage: Bleibt ein Teil der lesbaren Regeln bei deutlich mehr Stabilität?
+Seeds 0–4, 200.000 Entscheidungen, Validierungs-Seeds, Test-Seeds unbenutzt.
+Vergleich: S2 (20 % / 24 %) und V0 (73 % / 66 %). Berichtet werden dieselben Größen wie in
+Runde 5 sowie der Anteil `#`. An der Demo ändert sich durch das Ergebnis nichts ohne Rückfrage.

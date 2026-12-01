@@ -36,9 +36,10 @@ def test_variants_match_protocol() -> None:
         "E1": (0.71, 0.05, 0.33, True, 0.0, 100.0, False),
         "E2": (0.71, 0.02, 0.33, True, 0.0, 100.0, False),
         "V0": (0.71, 0.1, 0.0, False, 0.0, 100.0, False),
+        "H1": (0.71, 0.1, 0.1, False, 0.0, 100.0, False),
     }
     slow = {name for name, spec in VARIANTS.items() if spec.config.beta == 0.05}
-    assert slow == {"M1", "M3", "S1", "S2", "S3", "S4", "E1", "E2", "V0"}
+    assert slow == {"M1", "M3", "S1", "S2", "S3", "S4", "E1", "E2", "V0", "H1"}
     tolerant = {n for n, s in VARIANTS.items() if s.config.epsilon_0 != 10.0}
     assert tolerant == {"S1"} and VARIANTS["S1"].config.epsilon_0 == 50.0
     frozen = {n: s.freeze_after for n, s in VARIANTS.items() if s.freeze_after is not None}

@@ -75,6 +75,18 @@ VARIANTS: dict[str, TrainingSpec] = {
         ),
         FlappyConfig(reward_in_gap=100.0),
     ),
+    # Sechste Runde: Mittelweg bei der Verallgemeinerung
+    "H1": TrainingSpec(
+        Config(
+            N=400,
+            beta=0.05,
+            p_explr=0.1,
+            p_hash=0.1,
+            do_GA_subsumption=False,
+            do_action_set_subsumption=False,
+        ),
+        FlappyConfig(reward_in_gap=100.0),
+    ),
 }
 
 
