@@ -239,3 +239,16 @@ kleinerer Explore-Rate). Frage: Bleibt ein Teil der lesbaren Regeln bei deutlich
 Seeds 0–4, 200.000 Entscheidungen, Validierungs-Seeds, Test-Seeds unbenutzt.
 Vergleich: S2 (20 % / 24 %) und V0 (73 % / 66 %). Berichtet werden dieselben Größen wie in
 Runde 5 sowie der Anteil `#`. An der Demo ändert sich durch das Ergebnis nichts ohne Rückfrage.
+
+### Ergebnis der sechsten Runde
+
+| Variante | stabile Seeds | Seeds ≥ 50 am Ende | Bewertungen ≥ 50 gesamt | zweite Hälfte | Anteil `#` | Makro-Classifier |
+|---|---|---|---|---|---|---|
+| S2 | 0/5 | 1/5 | 20 % | 24 % | 57 % | 144 |
+| H1 (Mittelweg) | 0/5 | 2/5 | 17 % | 18 % | 47 % | 180 |
+| V0 | 0/5 | 4/5 | 73 % | 66 % | 0 % | 44 |
+
+`#` und Regelzahl: Mittel über die besten Stände je Seed.
+
+**Der Mittelweg hilft nicht.** H1 liegt trotz weniger `#` nicht über S2. Dass am Ende 2 statt
+1 Seed über 50 liegen, ist bei 5 Seeds kein belastbarer Unterschied. Die Demo bleibt unverändert.
