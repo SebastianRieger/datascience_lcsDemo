@@ -94,6 +94,7 @@ HELP = (
     ("S", "Population als JSON speichern"),
     ("G", "gelernte Regeln"),
     ("B", "Zustandsbits erklären"),
+    ("K", "wichtigste Parameter"),
     ("M", "Match Set bzw. alle Regeln aufklappen"),
     ("↑ / ↓", "aufgeklappte Liste blättern"),
     ("P", "Schrittmodus mit vorbereiteter Population"),
@@ -161,3 +162,19 @@ BITS_VELOCITY = "Geschwindigkeit {value} Pixel je Frame (positiv = nach unten)"
 BITS_DISTANCE = "Abstand zum Rohr {value} Pixel"
 BITS_RULES = "In Regeln heißt # „egal“:  #1#### = unter der Mitte  ·  1#0### = in der Lücke"
 BITS_COUNT = "Möglich sind 4 Höhen × 3 Bewegungen × 2 Abstände = 24 Zustände."
+
+# Parameter: Name wie im Paper und Erklärung
+PARAMETERS_TITLE = "Wichtigste Parameter"
+PARAMETERS = (
+    ("N", "Höchstzahl der Regeln (mit Kopien)"),
+    ("beta", "Lernrate: wie stark ein Update die Werte ändert"),
+    ("gamma", "wie viel der nächste Schritt zum Payoff beiträgt"),
+    ("epsilon_0", "Fehler, bis zu dem eine Regel als genau gilt"),
+    ("p_explr", "Explore: Anteil zufällig gewählter Aktionen"),
+    ("p_hash", "Anteil „#“ (egal) in neuen Regeln beim Covering"),
+    ("mu", "Mutation: Änderung je Stelle im GA"),
+    ("chi", "Crossover: Eltern tauschen Teile"),
+    ("theta_GA", "so viele Schritte Abstand bis zum nächsten GA"),
+)
+PARAMETERS_EXPLORE = "p_explr gilt, wenn beim Lernen Explore an ist ([E] oder Training mit [T])."
+PARAMETERS_STORED = "Der gespeicherte Agent wurde mit p_explr = {value} trainiert."

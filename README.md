@@ -57,6 +57,7 @@ uv run lcs-demo
 | S | Population als JSON speichern (Ordner `saves`) |
 | G | gelernte Regeln |
 | B | Zustandsbits erklären |
+| K | wichtigste Parameter |
 | M | Match Set bzw. alle Regeln aufklappen |
 | ↑ / ↓ | aufgeklappte Liste blättern |
 | P | Schrittmodus mit vorbereiteter Population |

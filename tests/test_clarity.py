@@ -127,3 +127,17 @@ def test_next_stage_closes_the_expanded_list(tmp_path: Path) -> None:
     for command in (Command.MODE_STEP, Command.SPACE, Command.SPACE, Command.EXPAND, Command.SPACE):
         demo.handle(command)
     assert not demo.expanded and demo.stage == 3
+
+
+def test_key_k_shows_the_main_parameters(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.PARAMETERS)
+    assert demo.screen is Screen.PARAMETERS
+    lines = shown(demo).splitlines()
+    for name in ("N", "beta", "gamma", "epsilon_0", "p_explr", "p_hash", "mu", "chi", "theta_GA"):
+        assert name in lines, name
+    for value in ("400", "0,05", "0,71", "10", "0,1", "0,33", "0,04", "0,8", "25"):
+        assert value in lines, value
+    assert "Der gespeicherte Agent wurde mit p_explr = 0,5 trainiert." in lines
+    demo.handle(Command.PARAMETERS)
+    assert demo.screen is Screen.MAIN  # type: ignore[comparison-overlap]

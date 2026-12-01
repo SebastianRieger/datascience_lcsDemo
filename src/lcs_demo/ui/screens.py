@@ -14,7 +14,13 @@ from lcs_demo.ui.controller import (
 from lcs_demo.ui.curve import draw_curve
 from lcs_demo.ui.panel import draw_bits, draw_panel
 from lcs_demo.ui.playfield import draw_playfield
-from lcs_demo.ui.view_model import ActionBlock, RulesView, condition_text, number
+from lcs_demo.ui.view_model import (
+    ActionBlock,
+    RulesView,
+    condition_text,
+    number,
+    parameter_rows,
+)
 from lcs_demo.xcs.classifier import Classifier
 
 MODE_TITLES = {
@@ -33,6 +39,8 @@ def draw(canvas: Canvas, demo: Demo) -> None:
         _draw_rules(canvas, demo)
     elif demo.screen is Screen.SUMMARY:
         _draw_summary(canvas)
+    elif demo.screen is Screen.PARAMETERS:
+        _draw_parameters(canvas, demo)
     elif demo.screen is Screen.BITS:
         draw_playfield(canvas, demo.snapshot, demo.session.env.config, bit_numbers=True)
         draw_bits(canvas, demo)
@@ -49,6 +57,7 @@ def _draw_header(canvas: Canvas, demo: Demo) -> None:
         Screen.RULES: texts.RULES_TITLE,
         Screen.SUMMARY: texts.SUMMARY_TITLE,
         Screen.BITS: texts.BITS_TITLE,
+        Screen.PARAMETERS: texts.PARAMETERS_TITLE,
     }[demo.screen]
     if demo.screen is Screen.MAIN and demo.prepared and demo.mode is Mode.STEP:
         title = f"{title}  ·  {texts.PREPARED}"
@@ -79,9 +88,22 @@ def _draw_header(canvas: Canvas, demo: Demo) -> None:
 
 def _draw_help(canvas: Canvas) -> None:
     for index, (key, effect) in enumerate(texts.HELP):
-        y = 70 + index * 37
+        y = 66 + index * 35
         canvas.text(160, y, key, "mono", 22)
         canvas.text(380, y, effect, size=22)
+
+
+def _draw_parameters(canvas: Canvas, demo: Demo) -> None:
+    for index, (name, value, meaning) in enumerate(parameter_rows(demo.session.config)):
+        y = 84 + index * 54
+        canvas.text(64, y, name, "mono", 24)
+        canvas.text(340, y, value, "mono", 24, anchor="topright")
+        canvas.text(390, y, meaning, size=22, max_width=826)
+    canvas.line((64, 578), (1216, 578), style.GRID, 2)
+    canvas.text(64, 598, texts.PARAMETERS_EXPLORE, size=20)
+    stored = f"{demo.trained_p_explr:g}".replace(".", ",")
+    note = texts.PARAMETERS_STORED.format(value=stored)
+    canvas.text(64, 636, note, size=20, color=style.TEXT_MUTED)
 
 
 def _rule_line(canvas: Canvas, y: float, rule: Classifier, size: int) -> None:

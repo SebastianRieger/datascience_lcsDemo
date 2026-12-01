@@ -8,6 +8,7 @@ from lcs_demo.env.flappy_config import FlappyConfig
 from lcs_demo.rules import compact_rules, visited_states
 from lcs_demo.ui import texts
 from lcs_demo.xcs.classifier import Classifier
+from lcs_demo.xcs.config import Config
 from lcs_demo.xcs.matching import does_match
 from lcs_demo.xcs.population import Population
 from lcs_demo.xcs.prediction import generate_prediction_array, greedy_action
@@ -211,3 +212,11 @@ def bit_view(
     distance = front - flappy.bird_x
     state = encode(bird_y, velocity, distance, gap, flappy)
     return BitView(state, bird_y - gap, velocity, distance)
+
+
+def parameter_rows(config: Config) -> list[tuple[str, str, str]]:
+    """(Name, Wert, Erklärung) der wichtigsten Parameter, aus der geladenen Config."""
+    return [
+        (name, f"{getattr(config, name):g}".replace(".", ","), meaning)
+        for name, meaning in texts.PARAMETERS
+    ]

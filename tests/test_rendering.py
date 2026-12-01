@@ -61,6 +61,7 @@ VIEWS: dict[str, Callable[[Demo], None]] = {
     "vortrag_bits": press(Command.PRESENTATION, Command.NEXT),
     "vortrag": press(Command.PRESENTATION, Command.NEXT, Command.NEXT),
     "hilfe": press(Command.HELP),
+    "parameter": press(Command.PARAMETERS),
     "bits_start": press(Command.BITS),
     "bits_schritt": press(*STEP, Command.BITS),
     "bits_trainiert": ticks(100, Command.MODE_TRAINED, Command.BITS),
@@ -119,7 +120,7 @@ def test_letterbox_for_other_aspect_ratio() -> None:
 def test_every_key_is_listed_in_help() -> None:
     listed = " ".join(key for key, _ in HELP)
     for name in ("1", "2", "3", "Leertaste", "V", "→", "←", "R", "+", "−", "E", "T", "S", "G",
-                 "M", "B", "↑", "↓", "P", "F", "H", "Esc"):
+                 "M", "B", "K", "↑", "↓", "P", "F", "H", "Esc"):
         assert name in listed, name
 
 
@@ -129,6 +130,7 @@ def test_keys_map_to_commands() -> None:
     assert key_command(pygame.K_b, "b") is Command.BITS
     assert key_command(pygame.K_PLUS, "+") is Command.FASTER
     assert key_command(pygame.K_KP_MINUS, "-") is Command.SLOWER
+    assert key_command(pygame.K_k, "k") is Command.PARAMETERS
     assert key_command(pygame.K_z, "z") is None
 
 

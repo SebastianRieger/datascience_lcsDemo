@@ -23,7 +23,7 @@ from lcs_demo.ui.scenarios import (
 )
 from lcs_demo.ui.view_model import RulesView, rules_view, scroll_window
 from lcs_demo.xcs.agent import Learner, act, finish_episode, run_step
-from lcs_demo.xcs.persistence import save_population
+from lcs_demo.xcs.persistence import load_population, save_population
 from lcs_demo.xcs.trace import StepTrace
 
 SPEEDS = (0.25, 0.5, 1, 2, 4, 8)  # Physik-Frames je Bild
@@ -49,6 +49,7 @@ class Screen(Enum):
     RULES = auto()
     SUMMARY = auto()
     BITS = auto()
+    PARAMETERS = auto()
 
 
 class Command(Enum):
@@ -73,6 +74,7 @@ class Command(Enum):
     PREPARED = auto()
     CLOSE = auto()
     BITS = auto()
+    PARAMETERS = auto()
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,7 @@ class Demo:
         self.save_dir = save_dir
         self.flappy = load_flappy_config(population_file)
         self.stored = stored_session(population_file).learner  # unverändert behalten
+        self.trained_p_explr = load_population(population_file)[1].p_explr
         with curve_file.open(encoding="utf-8") as file:
             self.stored_curve = [
                 (int(row["decisions"]), float(row["mean_pipes"])) for row in csv.DictReader(file)
@@ -263,6 +266,7 @@ class Demo:
             Command.PREPARED: self._toggle_prepared,
             Command.CLOSE: self._close,
             Command.BITS: lambda: self._toggle_screen(Screen.BITS),
+            Command.PARAMETERS: lambda: self._toggle_screen(Screen.PARAMETERS),
         }
         actions[command]()
 

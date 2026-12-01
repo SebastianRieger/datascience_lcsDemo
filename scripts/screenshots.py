@@ -47,6 +47,7 @@ SHOTS: dict[str, Callable[[Demo], None]] = {
     "modus3_trainiert": after(Command.MODE_TRAINED, ticks=200),
     "training_laeuft": after(Command.TRAIN, ticks=1500),
     "hilfe": after(Command.HELP),
+    "parameter": after(Command.PARAMETERS),
     "person1_zustandsbits": presentation(2),
     "regeln_alle": after(Command.RULES, Command.EXPAND),
     "vortrag1_zufall": presentation(1, ticks=30),
