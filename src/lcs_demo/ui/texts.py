@@ -10,10 +10,15 @@ PREPARED = "vorbereitete Population"
 
 # Regelpanel
 STATE = "Zustand"
+# Alltagswort zuerst; der Begriff aus dem Paper steht klein dahinter.
+MATCH_SET_PLAIN = "Passende Regeln"
+ACTION_SET_PLAIN = "Regeln der gewählten Aktion"
+PREDICTION_ARRAY_PLAIN = "Vorhersage je Aktion"
 MATCH_SET = "Match Set"
 ACTION_SET = "Action Set"
-ACTION = "Aktion"
 PREDICTION_ARRAY = "Prediction Array"
+COLUMN_NAMES = ("Erwartung", "Fehler", "Vertrauen", "Kopien")
+ACTION = "Aktion"
 CHOSEN = "(gewählt)"
 RANDOM_CHOICE = "(zufällig)"
 EXPAND = "[M] alle"
@@ -34,9 +39,6 @@ STAGE_HINTS = {
 }
 NEXT_DECISION = "Leertaste: nächste Entscheidung"
 NO_UPDATE = "Noch kein Update: gelernt wird bei der nächsten Entscheidung."
-LEGEND_VALUES = "p = erwarteter Payoff · ε = mittlerer Fehler · F = Verlässlichkeit · num = Kopien"
-LEGEND_SETS = "Match Set: alle passenden Regeln  ·  Action Set: Regeln der gewählten Aktion"
-LEGEND_ARRAY = "Prediction Array: vorhergesagter Payoff je Aktion"
 CRASHED = "Absturz. Die nächste Entscheidung beginnt eine neue Episode."
 COVERING = "Covering: {count} neue Regeln für „{actions}“"
 COVERING_ONE = "Covering: 1 neue Regel für „{actions}“"

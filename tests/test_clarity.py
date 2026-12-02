@@ -36,12 +36,12 @@ def test_space_reveals_one_stage_at_a_time(tmp_path: Path) -> None:
     start = demo.session.learner.time
     demo.handle(Command.SPACE)
     assert (demo.stage, demo.session.learner.time) == (1, start + 1)
-    assert f"{texts.MATCH_SET}  ·" not in shown(demo)
+    assert texts.MATCH_SET_PLAIN not in shown(demo)
     demo.handle(Command.SPACE)
-    assert f"{texts.MATCH_SET}  ·" in shown(demo)
-    assert texts.PREDICTION_ARRAY not in shown(demo).splitlines()
+    assert texts.MATCH_SET_PLAIN in shown(demo)
+    assert texts.PREDICTION_ARRAY_PLAIN not in shown(demo).splitlines()
     demo.handle(Command.SPACE)
-    assert texts.PREDICTION_ARRAY in shown(demo).splitlines()
+    assert texts.PREDICTION_ARRAY_PLAIN in shown(demo).splitlines()
     demo.handle(Command.SPACE)
     assert demo.stage == 4 and demo.session.learner.time == start + 1
 
@@ -115,11 +115,17 @@ def test_demo_explores_with_the_measured_rate(tmp_path: Path) -> None:
     assert make_demo(tmp_path).session.config.p_explr == 0.1
 
 
-def test_terms_are_explained(tmp_path: Path) -> None:
+def test_terms_are_plain_with_paper_name_behind(tmp_path: Path) -> None:
     demo = make_demo(tmp_path)
-    for command in (Command.MODE_STEP, Command.SPACE, Command.SPACE):
+    for command in (Command.MODE_STEP, Command.SPACE, Command.SPACE, Command.SPACE):
         demo.handle(command)
-    assert texts.LEGEND_VALUES in shown(demo) and texts.LEGEND_SETS in shown(demo)
+    lines = shown(demo).splitlines()
+    assert any(line.startswith(texts.MATCH_SET_PLAIN) for line in lines)
+    for expected in (texts.PREDICTION_ARRAY_PLAIN, f"({texts.MATCH_SET})"):
+        assert expected in lines, expected
+    for name in ("Erwartung", "Vertrauen", "Kopien"):
+        assert name in lines, name
+    assert not hasattr(texts, "LEGEND_VALUES")
 
 
 def test_next_stage_closes_the_expanded_list(tmp_path: Path) -> None:
