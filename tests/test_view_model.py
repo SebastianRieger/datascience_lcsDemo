@@ -10,6 +10,7 @@ from lcs_demo.ui.view_model import (
     number,
     scroll_window,
     update_views,
+    visible_columns,
 )
 from lcs_demo.xcs.agent import Learner, act, run_step
 from lcs_demo.xcs.config import Config
@@ -86,3 +87,9 @@ def test_scroll_is_clamped(offset: int, expected: int) -> None:
 
 def test_scroll_with_short_list() -> None:
     assert scroll_window(5, 3, 10) == 0
+
+
+def test_visible_columns_by_stage() -> None:
+    assert visible_columns(1) == visible_columns(2) == ()
+    assert visible_columns(3) == (0, 2, 3)
+    assert visible_columns(4) == visible_columns(5) == (0, 1, 2, 3)

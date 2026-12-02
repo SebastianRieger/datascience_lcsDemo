@@ -175,3 +175,73 @@ def test_update_uses_column_names_not_symbols(tmp_path: Path) -> None:
         assert "Fehler" in line and "Vertrauen" in line
         assert not any(f" {symbol} " in f" {line} " for symbol in ("p", "ε", "F"))
     assert texts.UPDATE_PREVIOUS in shown(demo)
+
+
+def to_stage(demo: Demo, stage: int, *, prepared: bool = True) -> None:
+    demo.handle(Command.PREPARED if prepared else Command.MODE_STEP)
+    for _ in range(stage):
+        demo.handle(Command.SPACE)
+
+
+def test_columns_grow_with_the_stages(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    to_stage(demo, 2)
+    assert not set(texts.COLUMN_NAMES) & set(shown(demo).splitlines())
+    demo.handle(Command.SPACE)
+    lines = shown(demo).splitlines()
+    assert {"Erwartung", "Vertrauen", "Kopien"} <= set(lines) and "Fehler" not in lines
+    demo.handle(Command.SPACE)
+    assert set(texts.COLUMN_NAMES) <= set(shown(demo).splitlines())
+
+
+def test_each_stage_tells_its_story(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    to_stage(demo, 1)
+    for stage in range(1, 5):
+        assert demo.stage == stage
+        for line in texts.STAGE_STORY[stage]:
+            assert line in shown(demo), (stage, line)
+        demo.handle(Command.SPACE)
+    for _ in range(4):  # nächste Entscheidung bis zum GA (Stufe 5)
+        demo.handle(Command.SPACE)
+    assert demo.stage == 5
+    for line in texts.STAGE_STORY[5]:
+        assert line in shown(demo)
+
+
+def test_no_ga_story_without_ga(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    to_stage(demo, 4)
+    assert demo.last_stage == 4
+    assert texts.STAGE_STORY[5][0] not in shown(demo)
+
+
+def test_story_survives_reset(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    to_stage(demo, 3, prepared=False)
+    demo.handle(Command.RESET)
+    text = shown(demo)
+    assert all(lines[0] not in text for lines in texts.STAGE_STORY.values())
+
+
+def test_stage_two_has_no_orphan_headers_when_expanded(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    to_stage(demo, 2)
+    demo.handle(Command.EXPAND)
+    assert not set(texts.COLUMN_NAMES) & set(shown(demo).splitlines())
+
+
+def test_new_rules_keep_their_marker_without_numbers(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    to_stage(demo, 2)
+    assert f"·  {texts.NEW}" in shown(demo)
+
+
+def test_no_story_and_all_columns_outside_the_step_mode(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.MODE_TRAINED)
+    for _ in range(100):
+        demo.tick()
+    text = shown(demo)
+    assert set(texts.COLUMN_NAMES) <= set(text.splitlines())
+    assert all(lines[0] not in text for lines in texts.STAGE_STORY.values())

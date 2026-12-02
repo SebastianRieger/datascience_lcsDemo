@@ -4,6 +4,7 @@ from lcs_demo import style
 from lcs_demo.ui import texts
 from lcs_demo.ui.canvas import Canvas
 from lcs_demo.ui.controller import LIVE_PIPE_CAP, Demo, Mode
+from lcs_demo.ui.panel import draw_story
 
 LEFT, RIGHT, TOP, BASE = 70, 1264, 624, 694
 BUDGET = 200_000
@@ -16,6 +17,7 @@ def draw_curve(canvas: Canvas, demo: Demo) -> None:
         # Die Kurve gehört zum dritten Vortragsteil; sonst nur die Meldung.
         if demo.mode is Mode.STEP:
             canvas.line((0, 582), (1280, 582), style.GRID, 2)
+            draw_story(canvas, demo)
         canvas.text(RIGHT, 690, status, color=style.BASELINE, anchor="topright")
         return
     canvas.line((0, 582), (1280, 582), style.GRID, 2)

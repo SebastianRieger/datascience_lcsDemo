@@ -17,6 +17,7 @@ from lcs_demo.ui.view_model import (
     match_blocks,
     number,
     update_views,
+    visible_columns,
 )
 from lcs_demo.xcs.trace import StepTrace
 
@@ -25,7 +26,7 @@ ROW = 25
 TOP_RULES = 2  # Regeln je Aktion, bevor die Sammelzeile kommt
 # Rechte Kante der Spalten (Abstand von LEFT), Namen aus texts.COLUMN_NAMES.
 COLUMNS = tuple(zip(texts.COLUMN_NAMES, (582, 647, 743, 814), strict=True))
-RULE_TEXT_WIDTH = 458  # Platz für den Klartext einer Regel links von den Zahlen
+NUMBER_WIDTH = 52  # größte Zahl (vier Ziffern, Monospace) plus Abstand
 BOX = 304  # Breite eines Feldes im Prediction Array
 
 
@@ -44,16 +45,17 @@ def draw_panel(canvas: Canvas, demo: Demo) -> None:
     if stage < 2:
         canvas.text(LEFT, 100, texts.STAGE_HINTS[2], color=style.TEXT_MUTED)
         return
-    _draw_header(canvas, demo, trace)
+    columns = visible_columns(stage)
+    _draw_header(canvas, demo, trace, columns)
     chosen = stage >= 3
     if demo.expanded:
-        _draw_expanded(canvas, demo, trace, chosen)
+        _draw_expanded(canvas, demo, trace, chosen, columns)
         if chosen:
             _draw_prediction_array(canvas, 482, trace)
         return
     y = 122.0
     for block in match_blocks(trace, TOP_RULES):
-        _draw_block(canvas, y, block if chosen else replace(block, chosen=False))
+        _draw_block(canvas, y, block if chosen else replace(block, chosen=False), columns)
         y += (TOP_RULES + 2) * ROW
     if chosen:
         _draw_prediction_array(canvas, y + 6, trace)
@@ -63,6 +65,15 @@ def draw_panel(canvas: Canvas, demo: Demo) -> None:
         canvas.text(LEFT, y + 60, f"{texts.PIPES}: {demo.pipes}", "bold", 22)
 
 
+def draw_story(canvas: Canvas, demo: Demo) -> None:
+    """Im Schrittmodus: was in dieser Stufe passiert, in einfachen Worten."""
+    if demo.mode is not Mode.STEP or demo.trace is None or demo.stage < 1:
+        return
+    for index, line in enumerate(texts.STAGE_STORY[demo.stage]):
+        font = "bold" if index == 0 else "sans"
+        canvas.text(16, 598 + index * 34, line, font, 22, max_width=RIGHT - 16)
+
+
 def _draw_state(canvas: Canvas, state: str) -> None:
     canvas.text(LEFT, 58, texts.STATE, "bold")
     canvas.text(LEFT + 88, 54, " ".join(state), "mono", 24)
@@ -70,7 +81,9 @@ def _draw_state(canvas: Canvas, state: str) -> None:
     canvas.line((LEFT, 88), (RIGHT, 88), style.GRID, 2)
 
 
-def _draw_header(canvas: Canvas, demo: Demo, trace: StepTrace) -> None:
+def _draw_header(
+    canvas: Canvas, demo: Demo, trace: StepTrace, columns: tuple[int, ...]
+) -> None:
     title = f"{texts.MATCH_SET_PLAIN}  ·  {len(trace.match_set)} {texts.RULES}"
     width = canvas.text(LEFT, 94, title, "bold")
     x = LEFT + width + 12
@@ -79,27 +92,40 @@ def _draw_header(canvas: Canvas, demo: Demo, trace: StepTrace) -> None:
         canvas.text(RIGHT, 554, texts.COLLAPSE, color=style.TEXT_MUTED, anchor="topright")
     else:
         canvas.text(x, 94, texts.EXPAND, color=style.TEXT_MUTED)
-    for name, x in COLUMNS:
-        canvas.text(LEFT + x, 94, name, "bold", anchor="topright")
+    for index in columns:
+        name, right = COLUMNS[index]
+        canvas.text(LEFT + right, 94, name, "bold", anchor="topright")
+
+
+def _rule_text_width(columns: tuple[int, ...]) -> float:
+    """Platz für den Klartext einer Regel: bis zur ersten sichtbaren Zahlenspalte."""
+    right = LEFT + COLUMNS[columns[0]][1] - NUMBER_WIDTH if columns else RIGHT
+    return right - (LEFT + 72)
 
 
 def _numbers(
-    canvas: Canvas, y: float, values: tuple[str, str, str, str], color: str = style.TEXT
+    canvas: Canvas,
+    y: float,
+    values: tuple[str, str, str, str],
+    columns: tuple[int, ...],
+    color: str = style.TEXT,
 ) -> None:
-    for value, (_, x) in zip(values, COLUMNS, strict=True):
-        canvas.text(LEFT + x, y, value, "mono", color=color, anchor="topright")
+    for index in columns:
+        x = LEFT + COLUMNS[index][1]
+        canvas.text(x, y, values[index], "mono", color=color, anchor="topright")
 
 
-def _draw_rule(canvas: Canvas, y: float, row: RuleRow) -> None:
+def _draw_rule(canvas: Canvas, y: float, row: RuleRow, columns: tuple[int, ...]) -> None:
     # Durch Covering neu entstandene Regeln sind eine Änderung: orange.
     color = style.BASELINE if row.covered else style.TEXT
     canvas.text(LEFT, y, row.condition, "mono", color=color)
     text = row.text
+    room = _rule_text_width(columns)
     if row.covered:
         marked = f"{text}  ·  {texts.NEW}"
         # Bei der längsten Beschreibung bleibt für „neu“ kein Platz: dann nur die Farbe.
-        text = marked if canvas.width_of(marked) <= RULE_TEXT_WIDTH else text
-    canvas.text(LEFT + 72, y, text, color=color, max_width=RULE_TEXT_WIDTH)
+        text = marked if canvas.width_of(marked) <= room else text
+    canvas.text(LEFT + 72, y, text, color=color, max_width=room)
     _numbers(
         canvas,
         y,
@@ -109,6 +135,7 @@ def _draw_rule(canvas: Canvas, y: float, row: RuleRow) -> None:
             number(row.fitness, 2),
             str(row.numerosity),
         ),
+        columns,
         color,
     )
 
@@ -128,12 +155,14 @@ def _background(canvas: Canvas, y: float, height: float) -> None:
     canvas.rect(LEFT - 8, y - 2, 4, height, style.AGENT)
 
 
-def _draw_block(canvas: Canvas, y: float, block: ActionBlock) -> None:
+def _draw_block(
+    canvas: Canvas, y: float, block: ActionBlock, columns: tuple[int, ...]
+) -> None:
     if block.chosen:
         _background(canvas, y, (TOP_RULES + 2) * ROW)
     _draw_block_title(canvas, y, block)
     for index, row in enumerate(block.rows):
-        _draw_rule(canvas, y + (index + 1) * ROW, row)
+        _draw_rule(canvas, y + (index + 1) * ROW, row, columns)
     if block.rest:
         last = y + (TOP_RULES + 1) * ROW
         label = texts.REST.format(count=block.rest.count)
@@ -147,11 +176,14 @@ def _draw_block(canvas: Canvas, y: float, block: ActionBlock) -> None:
                 number(block.rest.fitness, 2),
                 str(block.rest.numerosity),
             ),
+            columns,
             style.TEXT_MUTED,
         )
 
 
-def _draw_expanded(canvas: Canvas, demo: Demo, trace: StepTrace, chosen: bool) -> None:
+def _draw_expanded(
+    canvas: Canvas, demo: Demo, trace: StepTrace, chosen: bool, columns: tuple[int, ...]
+) -> None:
     """Das ganze Match Set als eine Liste mit Überschriften, blätterbar."""
     lines: list[tuple[ActionBlock, RuleRow | None]] = []
     for block in match_blocks(trace, None):
@@ -166,7 +198,7 @@ def _draw_expanded(canvas: Canvas, demo: Demo, trace: StepTrace, chosen: bool) -
         if row is None:
             _draw_block_title(canvas, y, block)
         else:
-            _draw_rule(canvas, y, row)
+            _draw_rule(canvas, y, row, columns)
 
 
 def _draw_prediction_array(canvas: Canvas, y: float, trace: StepTrace) -> None:

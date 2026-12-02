@@ -64,6 +64,17 @@ def number(value: float, digits: int = 0) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
 
+def visible_columns(stage: int) -> tuple[int, ...]:
+    """Welche Zahlenspalten (Index in texts.COLUMN_NAMES) eine Stufe des Schrittmodus zeigt.
+
+    Stufe 2: keine, es geht nur um die passenden Regeln. Stufe 3: die Schätzung und wie sehr man
+    ihr traut. Ab Stufe 4 kommt der Fehler dazu, an dem das Update ansetzt.
+    """
+    if stage <= 2:
+        return ()
+    return (0, 2, 3) if stage == 3 else (0, 1, 2, 3)
+
+
 def condition_text(condition: str) -> str:
     return describe_condition(condition) or texts.NO_STATE
 

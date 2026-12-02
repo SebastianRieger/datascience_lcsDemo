@@ -37,6 +37,26 @@ STAGE_HINTS = {
     4: "Leertaste: Reward und Update",
     5: "Leertaste: genetischer Algorithmus",
 }
+# Je Stufe des Schrittmodus: was gerade passiert, in einfachen Worten (höchstens zwei Zeilen).
+STAGE_STORY = {
+    1: ("Das sieht der Vogel: sechs Ja/Nein-Fragen, zusammen der Zustand.",),
+    2: (
+        "Diese Regeln passen zur Situation.",
+        "„#“ heißt: egal, dieses Bit spielt für die Regel keine Rolle.",
+    ),
+    3: (
+        "Jede Regel schätzt, wie viel Reward ihre Aktion bringt.",
+        "Wer mehr Vertrauen hat, zählt mehr. Die Aktion mit dem höchsten Wert wird gewählt.",
+    ),
+    4: (
+        "Das Ergebnis weicht von der Schätzung ab.",
+        "Darum werden Erwartung, Fehler und Vertrauen der Regeln angepasst.",
+    ),
+    5: (
+        "Gute Regeln bekommen Nachkommen: Kreuzung und Mutation mischen ihre Bedingungen.",
+        "Ist eine allgemeinere Regel genauso genau, ersetzt sie die speziellere (Subsumption).",
+    ),
+}
 NEXT_DECISION = "Leertaste: nächste Entscheidung"
 NO_UPDATE = "Noch kein Update: gelernt wird bei der nächsten Entscheidung."
 CRASHED = "Absturz. Die nächste Entscheidung beginnt eine neue Episode."
