@@ -75,7 +75,8 @@ def test_formulas_for_previous_and_final_step() -> None:
 def test_event_line_for_ga() -> None:
     trace = trace_of(POPULATION)
     with_ga = StepTrace(**{**trace.__dict__, "ga_events": [GAEvent(POPULATION[:2], 1)]})
-    assert "Neue Regeln durch Kreuzung und Mutation (GA): 2 Nachkommen, davon 1 subsumiert" in event_lines(with_ga)
+    expected = "Neue Regeln durch Kreuzung und Mutation (GA): 2 Nachkommen, davon 1 subsumiert"
+    assert expected in event_lines(with_ga)
 
 
 @pytest.mark.parametrize(("offset", "expected"), [(-3, 0), (0, 0), (4, 4), (99, 20)])

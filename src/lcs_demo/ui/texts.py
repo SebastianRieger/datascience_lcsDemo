@@ -42,7 +42,10 @@ NO_UPDATE = "Noch kein Update: gelernt wird bei der nächsten Entscheidung."
 CRASHED = "Absturz. Die nächste Entscheidung beginnt eine neue Episode."
 COVERING = "Neue Regeln erfunden (Covering): {count} für „{actions}“"
 COVERING_ONE = "Neue Regel erfunden (Covering): 1 für „{actions}“"
-GA = "Neue Regeln durch Kreuzung und Mutation (GA): {offspring} Nachkommen, davon {subsumed} subsumiert"
+GA = (
+    "Neue Regeln durch Kreuzung und Mutation (GA): "
+    "{offspring} Nachkommen, davon {subsumed} subsumiert"
+)
 SUBSUMPTION = "Überflüssige Regeln entfernt (Subsumption): {count}"
 
 # Zufallsagent
