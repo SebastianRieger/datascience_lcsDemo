@@ -28,8 +28,8 @@ RULES = "Regeln"
 NEW = "neu"
 REMOVED = "subsumiert"
 MORE_CHANGED = "+ {count} geändert"
-UPDATE_PREVIOUS = "Update im vorigen Action Set"
-UPDATE_CURRENT = "Update im aktuellen Action Set (Episodenende)"
+UPDATE_PREVIOUS = "Lernen aus dem vorigen Schritt (Update)"
+UPDATE_CURRENT = "Lernen am Episodenende (Update)"
 STEP_HINT = "Leertaste: eine Entscheidung lernen"
 STAGE_HINTS = {
     2: "Leertaste: passende Regeln zeigen",
@@ -40,10 +40,10 @@ STAGE_HINTS = {
 NEXT_DECISION = "Leertaste: nächste Entscheidung"
 NO_UPDATE = "Noch kein Update: gelernt wird bei der nächsten Entscheidung."
 CRASHED = "Absturz. Die nächste Entscheidung beginnt eine neue Episode."
-COVERING = "Covering: {count} neue Regeln für „{actions}“"
-COVERING_ONE = "Covering: 1 neue Regel für „{actions}“"
-GA = "GA ausgelöst: {offspring} Nachkommen, davon {subsumed} subsumiert"
-SUBSUMPTION = "Action-Set-Subsumption: {count} Regeln entfernt"
+COVERING = "Neue Regeln erfunden (Covering): {count} für „{actions}“"
+COVERING_ONE = "Neue Regel erfunden (Covering): 1 für „{actions}“"
+GA = "Neue Regeln durch Kreuzung und Mutation (GA): {offspring} Nachkommen, davon {subsumed} subsumiert"
+SUBSUMPTION = "Überflüssige Regeln entfernt (Subsumption): {count}"
 
 # Zufallsagent
 RANDOM_INTRO = "Lernt nichts: springt bei jeder Entscheidung mit 50 % Wahrscheinlichkeit."
@@ -108,7 +108,7 @@ HELP = (
 # Gelernte Regeln
 RULES_TITLE = "Gelernte Regeln"
 RULES_ENOUGH = "{count} Regeln genügen für dieses Verhalten"
-RULES_PAYOFF = "erwarteter Payoff {value}"
+RULES_PAYOFF = "Erwartung {value}"
 RULES_EXAMPLE = "Beispiel: {state}"
 RULES_ALL_TOGETHER = "Alle passenden Regeln stimmen mit. Mehr Fitness, mehr Gewicht:"
 RULES_VOTE = "sagt {value}"

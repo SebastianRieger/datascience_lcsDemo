@@ -3,6 +3,7 @@ from helpers import make_classifier, rng
 from test_agent import MULTI_STEP, ScriptEnvironment, script_population
 
 from lcs_demo.env.flappy import FlappyEnv
+from lcs_demo.ui import texts
 from lcs_demo.ui.view_model import (
     event_lines,
     match_blocks,
@@ -56,7 +57,7 @@ def test_covered_rules_are_marked() -> None:
     learner = Learner()
     trace = run_step(learner, FlappyEnv(rng()), Config(N=400), rng(), explore=False)
     assert all(row.covered for block in match_blocks(trace) for row in block.rows)
-    assert any(line.startswith("Covering: 2 neue Regeln") for line in event_lines(trace))
+    assert any(line.startswith("Neue Regeln erfunden (Covering): 2") for line in event_lines(trace))
 
 
 def test_formulas_for_previous_and_final_step() -> None:
@@ -64,9 +65,9 @@ def test_formulas_for_previous_and_final_step() -> None:
     run_step(learner, env, MULTI_STEP, generator, explore=False)
     second = run_step(learner, env, MULTI_STEP, generator, explore=False)
     previous, current = update_views(second, MULTI_STEP.gamma)
-    assert previous.title == "Update im vorigen Action Set"
+    assert previous.title == texts.UPDATE_PREVIOUS
     assert previous.formula == "P = r + γ · max PA = 0 + 0,71 · 500,0 = 355,0"
-    assert current.title == "Update im aktuellen Action Set (Episodenende)"
+    assert current.title == texts.UPDATE_CURRENT
     assert current.formula == "P = r = 1000,0"
     assert previous.total == 1 and previous.rows[0].after.prediction == pytest.approx(151.0)
 
@@ -74,7 +75,7 @@ def test_formulas_for_previous_and_final_step() -> None:
 def test_event_line_for_ga() -> None:
     trace = trace_of(POPULATION)
     with_ga = StepTrace(**{**trace.__dict__, "ga_events": [GAEvent(POPULATION[:2], 1)]})
-    assert "GA ausgelöst: 2 Nachkommen, davon 1 subsumiert" in event_lines(with_ga)
+    assert "Neue Regeln durch Kreuzung und Mutation (GA): 2 Nachkommen, davon 1 subsumiert" in event_lines(with_ga)
 
 
 @pytest.mark.parametrize(("offset", "expected"), [(-3, 0), (0, 0), (4, 4), (99, 20)])

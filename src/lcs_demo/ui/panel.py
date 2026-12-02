@@ -195,10 +195,11 @@ def _draw_prediction_array(canvas: Canvas, y: float, trace: StepTrace) -> None:
 
 def _change_line(row: ChangeRow) -> str:
     before, after = row.before, row.after
+    names = texts.COLUMN_NAMES
     return (
-        f"p {number(before.prediction):>4} → {number(after.prediction):<4}  "
-        f"ε {number(before.error):>3} → {number(after.error):<3}  "
-        f"F {number(before.fitness, 2)} → {number(after.fitness, 2)}"
+        f"{names[0]} {number(before.prediction)} → {number(after.prediction)}  "
+        f"{names[1]} {number(before.error)} → {number(after.error)}  "
+        f"{names[2]} {number(before.fitness, 2)} → {number(after.fitness, 2)}"
     )
 
 
@@ -210,12 +211,13 @@ def _draw_update(canvas: Canvas, y: float, view: UpdateView, rows: int) -> float
     shown = view.rows[:rows]
     for row in shown:
         canvas.text(LEFT, y, row.condition, "mono")
-        canvas.text(LEFT + 90, y, _change_line(row), "mono", max_width=600)
-        notes = [texts.REMOVED] if row.subsumed else []
-        if row is shown[-1] and view.total > len(shown):
-            notes.append(texts.MORE_CHANGED.format(count=view.total - len(shown)))
-        if notes:
-            canvas.text(RIGHT, y, "  ".join(notes), color=style.BASELINE, anchor="topright")
+        canvas.text(LEFT + 90, y, _change_line(row), max_width=RIGHT - LEFT - 90)
+        if row.subsumed:
+            canvas.text(RIGHT, y, texts.REMOVED, color=style.BASELINE, anchor="topright")
+        y += ROW
+    if view.total > len(shown):
+        more = texts.MORE_CHANGED.format(count=view.total - len(shown))
+        canvas.text(LEFT + 90, y, more, color=style.BASELINE)
         y += ROW
     return y
 
@@ -249,7 +251,7 @@ def _draw_learning(canvas: Canvas, y: float, demo: Demo, trace: StepTrace) -> No
     hint = texts.NEXT_DECISION
     if demo.stage < demo.last_stage:
         hint = texts.STAGE_HINTS[demo.stage + 1]
-    canvas.text(RIGHT, 554, hint, color=style.TEXT_MUTED, anchor="topright")
+    canvas.text(16, 672, hint, color=style.TEXT_MUTED)
 
 
 def _draw_random(canvas: Canvas, demo: Demo) -> None:

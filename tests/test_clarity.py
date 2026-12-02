@@ -13,7 +13,7 @@ from lcs_demo.ui import texts
 from lcs_demo.ui.canvas import Canvas
 from lcs_demo.ui.controller import Command, Demo, Mode, Screen
 from lcs_demo.ui.screens import draw
-from lcs_demo.ui.view_model import update_views
+from lcs_demo.ui.view_model import event_lines, update_views
 from lcs_demo.xcs.trace import SetUpdate, StepTrace
 
 ASSETS = Path(__file__).parent.parent / "assets"
@@ -54,9 +54,9 @@ def test_ga_gets_its_own_stage_only_when_it_ran(tmp_path: Path) -> None:
     assert demo.last_stage == 4
     for _ in range(4):
         demo.handle(Command.SPACE)
-    assert demo.last_stage == 5 and "GA ausgelöst" not in shown(demo)
+    assert demo.last_stage == 5 and "(GA)" not in shown(demo)
     demo.handle(Command.SPACE)
-    assert demo.stage == 5 and "GA ausgelöst" in shown(demo)
+    assert demo.stage == 5 and "(GA)" in shown(demo)
 
 
 @pytest.mark.parametrize(
@@ -147,3 +147,31 @@ def test_key_k_shows_the_main_parameters(tmp_path: Path) -> None:
     assert "Der gespeicherte Agent wurde mit p_explr = 0,5 trainiert." in lines
     demo.handle(Command.PARAMETERS)
     assert demo.screen is Screen.MAIN  # type: ignore[comparison-overlap]
+
+
+def test_event_lines_use_plain_words(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.PREPARED)
+    for _ in range(2):
+        demo.handle(Command.SPACE)
+    assert demo.trace is not None
+    covering = event_lines(demo.trace)[0]
+    assert covering.startswith("Neue Regel") and "(Covering)" in covering
+    for _ in range(7):
+        demo.handle(Command.SPACE)
+    assert demo.trace is not None
+    ga = [line for line in event_lines(demo.trace) if "(GA)" in line]
+    assert ga and ga[0].startswith("Neue Regeln durch Kreuzung und Mutation (GA)")
+
+
+def test_update_uses_column_names_not_symbols(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.PREPARED)
+    for _ in range(9):
+        demo.handle(Command.SPACE)
+    changes = [line for line in shown(demo).splitlines() if "→" in line and "Erwartung" in line]
+    assert changes, "keine Änderungszeile mit Klartext"
+    for line in changes:
+        assert "Fehler" in line and "Vertrauen" in line
+        assert not any(f" {symbol} " in f" {line} " for symbol in ("p", "ε", "F"))
+    assert texts.UPDATE_PREVIOUS in shown(demo)

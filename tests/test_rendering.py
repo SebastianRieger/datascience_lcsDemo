@@ -196,7 +196,7 @@ def test_update_says_how_many_more_rules_changed(tmp_path: Path) -> None:
     total = len(demo.trace.updates[0].changes)
     canvas = Canvas(pygame.Surface((1280, 720)))
     draw(canvas, demo)
-    shown = sum(text.startswith("p ") and "→" in text for text, _ in canvas.texts)
+    shown = sum(text.startswith("Erwartung ") and "→" in text for text, _ in canvas.texts)
     assert total > shown
     assert f"+ {total - shown} geändert" in [text for text, _ in canvas.texts]
 
