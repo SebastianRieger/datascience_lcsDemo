@@ -98,7 +98,7 @@ def test_presentation_explains_the_bits_second(tmp_path: Path) -> None:
     assert (demo.mode, demo.prepared) == (Mode.STEP, True)
     for _ in range(9):
         demo.handle(Command.NEXT)
-    assert (demo.presentation_step, demo.screen) == (6, Screen.SUMMARY)
+    assert (demo.presentation_step, demo.screen) == (7, Screen.SUMMARY)
 
 
 def test_update_lists_the_fittest_rules_first() -> None:
@@ -245,3 +245,38 @@ def test_no_story_and_all_columns_outside_the_step_mode(tmp_path: Path) -> None:
     text = shown(demo)
     assert set(texts.COLUMN_NAMES) <= set(text.splitlines())
     assert all(lines[0] not in text for lines in texts.STAGE_STORY.values())
+
+
+def test_why_step_explains_instability(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.PRESENTATION)
+    for _ in range(4):
+        demo.handle(Command.NEXT)
+    assert demo.screen is Screen.WHY
+    text = shown(demo)
+    assert texts.WHY_TITLE in text.splitlines()
+    kinds = {texts.WHY_MEASURED, texts.WHY_INTERPRETED, texts.WHY_MIXED}
+    for heading, lines, kind in texts.WHY_POINTS:
+        assert kind in kinds and kind in text.splitlines()
+        for line in (heading, *lines):
+            assert line in text, line
+    for line in texts.WHY_CLOSING:
+        assert line in text
+    for fact in ("13 von 24", "289,8", "289,7", "73 %", "20 %", "50 bis 77"):
+        assert fact in text, fact
+    assert "kann das nicht" not in text
+
+
+def test_back_from_why_restores_the_trained_agent(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    demo.handle(Command.PRESENTATION)
+    for _ in range(4):
+        demo.handle(Command.NEXT)
+    demo.handle(Command.BACK)
+    assert (demo.presentation_step, demo.screen, demo.mode) == (4, Screen.MAIN, Mode.TRAINED)
+    assert texts.CURVE_STORED in shown(demo)
+    for _ in range(2):
+        demo.handle(Command.NEXT)
+    demo.handle(Command.NEXT)
+    demo.handle(Command.BACK)
+    assert demo.screen is Screen.RULES

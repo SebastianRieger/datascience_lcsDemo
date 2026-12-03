@@ -13,10 +13,10 @@ import pytest
 
 from lcs_demo.ui.app import key_command, main, open_window, report_error
 from lcs_demo.ui.canvas import Canvas
-from lcs_demo.ui.controller import Command, Demo
+from lcs_demo.ui.controller import PRESENTATION_STEPS, Command, Demo
 from lcs_demo.ui.playfield import MIN_SENSOR_LENGTH, sensor_end
-from lcs_demo.ui.screens import draw
-from lcs_demo.ui.texts import HELP
+from lcs_demo.ui.screens import draw, progress_dot_x
+from lcs_demo.ui.texts import HELP, HELP_HINT
 
 ASSETS = Path(__file__).parent.parent / "assets"
 SIZES = [(1280, 720), (1920, 1080)]
@@ -68,7 +68,8 @@ VIEWS: dict[str, Callable[[Demo], None]] = {
     "bits_vorbereitet": press(Command.PREPARED, Command.SPACE, Command.BITS),
     "regeln": press(Command.RULES),
     "regeln_alle": press(Command.RULES, Command.EXPAND, Command.DOWN),
-    "fazit": press(Command.PRESENTATION, *[Command.NEXT] * 5),
+    "vortrag_warum": press(Command.PRESENTATION, *[Command.NEXT] * 4),
+    "fazit": press(Command.PRESENTATION, *[Command.NEXT] * 6),
 }
 
 
@@ -109,6 +110,12 @@ def test_many_learning_steps_stay_readable(prepared: bool, tmp_path: Path) -> No
         demo.handle(Command.SPACE)
         draw(canvas, demo)
         check(canvas)
+
+
+def test_progress_dots_clear_the_help_hint() -> None:
+    canvas = Canvas(pygame.Surface((1280, 720)))
+    assert progress_dot_x(PRESENTATION_STEPS - 1) + 7 < 1264 - canvas.width_of(HELP_HINT) - 8
+    assert progress_dot_x(0) - 7 > 700
 
 
 def test_letterbox_for_other_aspect_ratio() -> None:

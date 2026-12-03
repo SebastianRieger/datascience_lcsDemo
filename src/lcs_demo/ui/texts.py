@@ -103,7 +103,7 @@ SAVED = "Gespeichert: {path}"
 LOAD_ERROR = "Population nicht gefunden oder defekt: {detail}"
 
 # Vortragsmodus
-PROGRESS = "Vortrag {step}/6"
+PROGRESS = "Vortrag {step}/7"
 
 # Hilfe: Taste und Wirkung
 HELP_TITLE = "Tasten"
@@ -203,3 +203,57 @@ PARAMETERS = (
 )
 PARAMETERS_EXPLORE = "p_explr gilt, wenn beim Lernen Explore an ist ([E] oder Training mit [T])."
 PARAMETERS_STORED = "Der gespeicherte Agent wurde mit p_explr = {value} trainiert."
+
+# Vortragsschritt: warum der Agent nicht stabil lernt (Zahlen: docs/ergebnisse-phase2.md)
+WHY_TITLE = "Warum verlernt der Agent?"
+WHY_INTRO = (
+    "Der gezeigte Agent ist ein ausgewählter Zwischenstand. "
+    "Bei weiterem Training verliert XCS ihn wieder."
+)
+WHY_MEASURED = "gemessen"
+WHY_INTERPRETED = "Deutung"
+WHY_MIXED = "Wirkung gemessen, Erklärung Deutung"
+WHY_POINTS = (
+    (
+        "Die Regeln lernen immer weiter",
+        (
+            "Jede Entscheidung ändert Erwartung, Fehler und Vertrauen der Regeln.",
+            "Auch wenn ab der Hälfte des Trainings weder GA noch Exploration laufen, "
+            "schwankt das Verhalten weiter.",
+        ),
+        WHY_MEASURED,
+    ),
+    (
+        "Zwei Aktionen liegen fast gleichauf",
+        (
+            "Zum Beispiel 289,8 zu 289,7: Eine winzige Änderung dreht die Wahl.",
+            "Dreht man die gespeicherte Strategie in einem einzigen Zustand um, "
+            "fallen 13 von 24 Varianten unter 50 Rohre.",
+        ),
+        WHY_MEASURED,
+    ),
+    (
+        "Sechs Fragen vergröbern die Welt",
+        (
+            "Gleiche Regel, gleiche Aktion, verschiedene Ergebnisse: "
+            "Der Fehler bleibt hoch, keine Regel gilt als genau.",
+            "Gemessen: Wichtige Regeln haben Fehler 50 bis 77, "
+            "als genau gilt erst ein Fehler unter 10.",
+        ),
+        WHY_INTERPRETED,
+    ),
+    (
+        "Allgemeine Regeln mischen Zustände",
+        (
+            "Ein „#“ heißt egal: Die Regel gilt auch dort, wo eine andere Aktion nötig ist.",
+            "Ohne „#“, Mutation und Subsumption erreichen 73 % der Bewertungen mindestens "
+            "50 Rohre, mit „#“ nur 20 %.",
+        ),
+        WHY_MIXED,
+    ),
+)
+WHY_CLOSING = (
+    "Gemessen ist nur: Mit diesen sechs Bits und diesen Parametern lernt XCS hier nicht stabil.",
+    "Eine Q-Tabelle auf denselben 24 Zuständen lernt die Aufgabe bei Explore-Rate 0,1 "
+    "stabil (5 von 5 Seeds).",
+)

@@ -94,15 +94,17 @@ def test_presentation_steps_start_identically(tmp_path: Path) -> None:
     assert (d.snapshot, population(d)) == first and d.trace is None
 
 
-def test_presentation_ends_with_rules_and_summary(tmp_path: Path) -> None:
+def test_presentation_ends_with_why_rules_and_summary(tmp_path: Path) -> None:
     d = demo(tmp_path)
     d.handle(Command.PRESENTATION)
     for _ in range(4):
         d.handle(Command.NEXT)
-    assert d.screen is Screen.RULES
+    assert (d.presentation_step, d.screen) == (5, Screen.WHY)
+    d.handle(Command.NEXT)
+    assert (d.presentation_step, d.screen) == (6, Screen.RULES)
     d.handle(Command.NEXT)
     d.handle(Command.NEXT)
-    assert (d.presentation_step, d.screen) == (6, Screen.SUMMARY)
+    assert (d.presentation_step, d.screen) == (7, Screen.SUMMARY)
 
 
 def test_arrows_outside_presentation_do_nothing(tmp_path: Path) -> None:

@@ -32,7 +32,7 @@ CRASH_PAUSE = 45  # Bilder, die ein Absturz stehen bleibt
 TRAINING_TIME = 0.008  # Sekunden je Bild für das Training im Hintergrund
 TRAINING_CHUNK = 20  # Entscheidungen zwischen zwei Zeitprüfungen
 LIVE_PIPE_CAP = 20  # Bewertungsgrenze der Live-Kurve
-PRESENTATION_STEPS = 6
+PRESENTATION_STEPS = 7
 BITS_STATE = "110101"  # Beispiel für die Erklärung
 BITS_SEARCH_FRAMES = 2000
 
@@ -50,6 +50,7 @@ class Screen(Enum):
     SUMMARY = auto()
     BITS = auto()
     PARAMETERS = auto()
+    WHY = auto()  # nur im Vortragsmodus: warum der Agent nicht stabil lernt
 
 
 class Command(Enum):
@@ -330,8 +331,10 @@ class Demo:
             self._fly_to(BITS_STATE)
             self.screen = Screen.BITS
         elif step == 5:
-            self.screen = Screen.RULES
+            self.screen = Screen.WHY
         elif step == 6:
+            self.screen = Screen.RULES
+        elif step == 7:
             self.screen = Screen.SUMMARY
 
     def _fly_to(self, state: str) -> None:

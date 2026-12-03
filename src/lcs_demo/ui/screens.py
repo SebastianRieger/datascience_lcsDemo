@@ -30,6 +30,11 @@ MODE_TITLES = {
 }
 
 
+def progress_dot_x(index: int) -> float:
+    """Mittelpunkt des Fortschrittspunkts; der letzte endet links von „[H] Hilfe“."""
+    return 1128 - (PRESENTATION_STEPS - 1 - index) * 24
+
+
 def draw(canvas: Canvas, demo: Demo) -> None:
     canvas.begin()
     _draw_header(canvas, demo)
@@ -41,6 +46,8 @@ def draw(canvas: Canvas, demo: Demo) -> None:
         _draw_summary(canvas)
     elif demo.screen is Screen.PARAMETERS:
         _draw_parameters(canvas, demo)
+    elif demo.screen is Screen.WHY:
+        _draw_why(canvas)
     elif demo.screen is Screen.BITS:
         draw_playfield(canvas, demo.snapshot, demo.session.env.config, bit_numbers=True)
         draw_bits(canvas, demo)
@@ -58,6 +65,7 @@ def _draw_header(canvas: Canvas, demo: Demo) -> None:
         Screen.SUMMARY: texts.SUMMARY_TITLE,
         Screen.BITS: texts.BITS_TITLE,
         Screen.PARAMETERS: texts.PARAMETERS_TITLE,
+        Screen.WHY: texts.WHY_TITLE,
     }[demo.screen]
     if demo.screen is Screen.MAIN and demo.prepared and demo.mode is Mode.STEP:
         title = f"{title}  ·  {texts.PREPARED}"
@@ -76,7 +84,7 @@ def _draw_header(canvas: Canvas, demo: Demo) -> None:
         for index in range(PRESENTATION_STEPS):
             active = index + 1 == demo.presentation_step
             canvas.circle(
-                1016 + index * 24,
+                progress_dot_x(index),
                 26,
                 7,
                 style.AGENT if active else style.TEXT_MUTED,
@@ -91,6 +99,29 @@ def _draw_help(canvas: Canvas) -> None:
         y = 66 + index * 35
         canvas.text(160, y, key, "mono", 22)
         canvas.text(380, y, effect, size=22)
+
+
+def _draw_why(canvas: Canvas) -> None:
+    canvas.text(64, 64, texts.WHY_INTRO, "bold", 22, max_width=1152)
+    for index, (heading, lines, kind) in enumerate(texts.WHY_POINTS):
+        y = 112 + index * 108
+        canvas.text(64, y, heading, "bold", 22)
+        measured = kind == texts.WHY_MEASURED
+        canvas.text(
+            1216,
+            y + 2,
+            kind,
+            "bold" if measured else "sans",
+            20,
+            style.TEXT if measured else style.TEXT_MUTED,
+            anchor="topright",
+        )
+        for number_, line in enumerate(lines):
+            canvas.text(64, y + 34 + number_ * 30, line, size=20, max_width=1152)
+    canvas.line((64, 548), (1216, 548), style.GRID, 2)
+    for index, line in enumerate(texts.WHY_CLOSING):
+        font = "bold" if index == 0 else "sans"
+        canvas.text(64, 564 + index * 32, line, font, 20, max_width=1152)
 
 
 def _draw_parameters(canvas: Canvas, demo: Demo) -> None:
