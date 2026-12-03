@@ -40,6 +40,7 @@ SHOTS: dict[str, Callable[[Demo], None]] = {
     # Für Person 2: Match Set und Action Set markiert.
     "person2_match_action_set": after(Command.MODE_STEP, *[Command.SPACE] * 7),
     "person2_covering": after(Command.PREPARED, *[Command.SPACE] * 2),
+    "person2_stufe3": after(Command.PREPARED, *[Command.SPACE] * 3),
     "person2_ga": after(Command.PREPARED, *[Command.SPACE] * 9),
     "modus1_zufall": after(ticks=75),
     "modus2_schritt": after(Command.MODE_STEP, *[Command.SPACE] * 48),
@@ -54,8 +55,9 @@ SHOTS: dict[str, Callable[[Demo], None]] = {
     "vortrag2_bits": presentation(2),
     "vortrag3_schritt": presentation(3, *[Command.SPACE] * 9),
     "vortrag4_trainiert": presentation(4, ticks=400),
-    "vortrag5_regeln": presentation(5),
-    "vortrag6_fazit": presentation(6),
+    "vortrag5_warum": presentation(5),
+    "vortrag6_regeln": presentation(6),
+    "vortrag7_fazit": presentation(7),
 }
 
 

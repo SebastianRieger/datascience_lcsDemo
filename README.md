@@ -74,12 +74,15 @@ uv run lcs-demo
 | 1 | Zufallsagent | Ohne Lernen stürzt er sofort ab |
 | 2 | Zustandsbits | Sechs Ja/Nein-Fragen an einem Beispiel |
 | 3 | Schrittmodus, vorbereitet | Je Leertaste eine Stufe, siehe unten |
-| 4 | Trainierter Agent | Er fliegt stabil; unten der Trainingsverlauf |
-| 5 | Gelernte Regeln | Drei Regeln und ein gerechnetes Beispiel; [M] zeigt alle |
-| 6 | Fazit | Stärken und Schwächen gegenüber neuronalen Netzen |
+| 4 | Trainierter Agent | Er fliegt; unten der Trainingsverlauf mit Spitzen und Abstürzen |
+| 5 | Warum verlernt der Agent? | Vier Gründe, je mit „gemessen“ oder „Deutung“, siehe `docs/ergebnisse-phase2.md` |
+| 6 | Gelernte Regeln | Drei Regeln und ein gerechnetes Beispiel; [M] zeigt alle |
+| 7 | Fazit | Stärken und Schwächen gegenüber neuronalen Netzen |
 
 **Stufen im Schrittmodus:** Zustand → passende Regeln → Vorhersage und Aktion → Reward und
-Update → GA (nur wenn ausgelöst). In Schritt 3 zeigt die erste Entscheidung nach 2 Tastendrücken
+Update → GA (nur wenn ausgelöst). Unten steht je Stufe ein Satz in einfachen Worten, und die
+Zahlenspalten erscheinen erst, wenn sie gebraucht werden (Stufe 2 keine, Stufe 3 Erwartung,
+Vertrauen und Kopien, ab Stufe 4 auch der Fehler). In Schritt 3 zeigt die erste Entscheidung nach 2 Tastendrücken
 das Covering (noch ohne Update), die zweite nach 9 insgesamt Update und GA.
 
 **Ehrlich bleiben:**
@@ -87,9 +90,26 @@ das Covering (noch ohne Update), die zweite nach 9 insgesamt Update und GA.
   stabil. „Lernt zuverlässig“ stimmt nicht.
 - Die Population in Schritt 2 ist **vorbereitet**, nicht gelernt: Regeln wurden entfernt und
   GA-Zeitstempel zurückgesetzt, damit Covering und GA sofort sichtbar werden.
+- Warum der Agent nicht stabil lernt, erklärt Schritt 5. Nicht sagen: „XCS kann das nicht“. Gemessen ist
+  nur: Mit diesen sechs Bits und diesen Parametern lernt XCS hier nicht stabil.
 - Das Training per [T] liefert meist keinen guten Agenten und gehört nicht in den Vortrag.
 - Im trainierten Agenten liegen die beiden Vorhersagen oft fast gleichauf (z. B. 289,8 zu
   289,7). Das ist kein Anzeigefehler, sondern der Grund für die Instabilität.
+
+## Begriffe in der Oberfläche
+
+Die Oberfläche nennt zuerst das Alltagswort, der Begriff aus dem Paper steht klein dahinter.
+
+| Oberfläche | Paper (Butz & Wilson 2001) |
+|---|---|
+| Passende Regeln | Match Set |
+| Regeln der gewählten Aktion | Action Set |
+| Vorhersage je Aktion | Prediction Array |
+| Erwartung | p (erwarteter Payoff) |
+| Fehler | ε |
+| Vertrauen | F (Fitness) |
+| Kopien | num (Numerosity) |
+| „egal“ | # |
 
 ## Wie es funktioniert
 
