@@ -37,26 +37,33 @@ STAGE_HINTS = {
     4: "Leertaste: Reward und Update",
     5: "Leertaste: genetischer Algorithmus",
 }
-# Je Stufe des Schrittmodus: was gerade passiert, in einfachen Worten (höchstens zwei Zeilen).
+# Schrittmodus: was in der Stufe passiert, in einfachen Worten. Stufe 1 und 2 sind fest, die
+# übrigen hängen davon ab, was in dem Schritt wirklich geschah (view_model.story_lines).
 STAGE_STORY = {
     1: ("Das sieht der Vogel: sechs Ja/Nein-Fragen, zusammen der Zustand.",),
     2: (
         "Diese Regeln passen zur Situation.",
         "„#“ heißt: egal, dieses Bit spielt für die Regel keine Rolle.",
     ),
-    3: (
-        "Jede Regel schätzt, wie viel Reward ihre Aktion bringt.",
-        "Wer mehr Vertrauen hat, zählt mehr. Die Aktion mit dem höchsten Wert wird gewählt.",
-    ),
-    4: (
-        "Das Ergebnis weicht von der Schätzung ab.",
-        "Darum werden Erwartung, Fehler und Vertrauen der Regeln angepasst.",
-    ),
-    5: (
-        "Gute Regeln bekommen Nachkommen: Kreuzung und Mutation mischen ihre Bedingungen.",
-        "Ist eine allgemeinere Regel genauso genau, ersetzt sie die speziellere (Subsumption).",
-    ),
 }
+STORY_ESTIMATE = (
+    "Jede Regel schätzt, wie viel Reward ihre Aktion bringt. Wer mehr Vertrauen hat, zählt mehr."
+)
+STORY_GREEDY = "Die Aktion mit dem höchsten Wert wird gewählt."
+STORY_EXPLORED = "Diesmal wird die Aktion zufällig gewählt, um Neues auszuprobieren (Explore)."
+STORY_NO_UPDATE = (
+    "Noch wird nichts angepasst.",
+    "Gelernt wird für diese Entscheidung erst, wenn die nächste feststeht.",
+)
+STORY_COMPARE = "Die Schätzung wird mit dem Ergebnis verglichen."
+STORY_ADAPT = "Angepasst werden Erwartung, Fehler und Vertrauen der Regeln {which}."
+WHICH_PREVIOUS = "aus der vorigen Entscheidung"
+WHICH_CURRENT = "dieser Entscheidung"
+WHICH_BOTH = "der vorigen und dieser Entscheidung"
+STORY_GA = "Gute Regeln bekommen Nachkommen durch Kreuzung und Mutation."
+STORY_SUBSUMPTION = (
+    "Eine allgemeinere Regel, die genau und erfahren ist, ersetzt eine speziellere (Subsumption)."
+)
 NEXT_DECISION = "Leertaste: nächste Entscheidung"
 NO_UPDATE = "Noch kein Update: gelernt wird bei der nächsten Entscheidung."
 CRASHED = "Absturz. Die nächste Entscheidung beginnt eine neue Episode."
@@ -133,7 +140,7 @@ RULES_TITLE = "Gelernte Regeln"
 RULES_ENOUGH = "{count} Regeln genügen für dieses Verhalten"
 RULES_PAYOFF = "Erwartung {value}"
 RULES_EXAMPLE = "Beispiel: {state}"
-RULES_ALL_TOGETHER = "Alle passenden Regeln stimmen mit. Mehr Fitness, mehr Gewicht:"
+RULES_ALL_TOGETHER = "Alle passenden Regeln stimmen mit. Mehr Vertrauen (Fitness), mehr Gewicht:"
 RULES_VOTE = "sagt {value}"
 RULES_WEIGHT = "Gewicht {value} %"
 RULES_EXPAND = "[M] alle {count} Regeln"
@@ -150,7 +157,7 @@ LCS_STRENGTHS = (
     "Jede Entscheidung auf lesbare Regeln zurückführbar",
     "Wenige Regeln genügen",
     "Lernt Schritt für Schritt ohne Gradienten",
-    "Jede Regel trägt Fehler und Fitness",
+    "Jede Regel trägt Fehler und Vertrauen (Fitness)",
 )
 LCS_WEAKNESSES = (
     "Hier nicht stabil gelernt",
@@ -235,10 +242,9 @@ WHY_POINTS = (
     (
         "Sechs Fragen vergröbern die Welt",
         (
-            "Gleiche Regel, gleiche Aktion, verschiedene Ergebnisse: "
-            "Der Fehler bleibt hoch, keine Regel gilt als genau.",
-            "Gemessen: Wichtige Regeln haben Fehler 50 bis 77, "
-            "als genau gilt erst ein Fehler unter 10.",
+            "Gleiche Regel, gleiche Aktion, verschiedene Ergebnisse: Der Fehler bleibt oft hoch.",
+            "Viele Regeln liegen dann über der Grenze, bis zu der eine Regel als genau gilt "
+            "(Fehler unter 10).",
         ),
         WHY_INTERPRETED,
     ),
@@ -254,6 +260,7 @@ WHY_POINTS = (
 )
 WHY_CLOSING = (
     "Gemessen ist nur: Mit diesen sechs Bits und diesen Parametern lernt XCS hier nicht stabil.",
-    "Eine Q-Tabelle auf denselben 24 Zuständen lernt die Aufgabe bei Explore-Rate 0,1 "
-    "stabil (5 von 5 Seeds).",
+    "Zum Vergleich eine Q-Tabelle auf denselben 24 Zuständen, Explore-Rate 0,1: "
+    "Die Aufgabe ist lösbar.",
+    "Stabil mit Mittelwert-Update in 5 von 5 Seeds, mit Lernrate 0,05 nur in 2 von 5.",
 )

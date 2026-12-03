@@ -13,8 +13,8 @@ from lcs_demo.ui import texts
 from lcs_demo.ui.canvas import Canvas
 from lcs_demo.ui.controller import Command, Demo, Mode, Screen
 from lcs_demo.ui.screens import draw
-from lcs_demo.ui.view_model import event_lines, update_views
-from lcs_demo.xcs.trace import SetUpdate, StepTrace
+from lcs_demo.ui.view_model import event_lines, story_lines, update_views
+from lcs_demo.xcs.trace import GAEvent, SetUpdate, StepTrace
 
 ASSETS = Path(__file__).parent.parent / "assets"
 pygame.font.init()
@@ -197,31 +197,62 @@ def test_columns_grow_with_the_stages(tmp_path: Path) -> None:
 def test_each_stage_tells_its_story(tmp_path: Path) -> None:
     demo = make_demo(tmp_path)
     to_stage(demo, 1)
-    for stage in range(1, 5):
-        assert demo.stage == stage
-        for line in texts.STAGE_STORY[stage]:
-            assert line in shown(demo), (stage, line)
+    assert texts.STAGE_STORY[1][0] in shown(demo)
+    demo.handle(Command.SPACE)
+    assert texts.STAGE_STORY[2][0] in shown(demo)
+    demo.handle(Command.SPACE)
+    assert texts.STORY_ESTIMATE in shown(demo) and texts.STORY_GREEDY in shown(demo)
+    for _ in range(6):  # zweite Entscheidung bis zum Update
         demo.handle(Command.SPACE)
-    for _ in range(4):  # nächste Entscheidung bis zum GA (Stufe 5)
-        demo.handle(Command.SPACE)
-    assert demo.stage == 5
-    for line in texts.STAGE_STORY[5]:
-        assert line in shown(demo)
+    assert demo.stage == 5 and texts.STORY_GA in shown(demo)
+
+
+def test_first_decision_does_not_claim_an_update(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    to_stage(demo, 4)
+    text = shown(demo)
+    assert texts.STORY_NO_UPDATE[0] in text and texts.STORY_COMPARE not in text
+
+
+def test_update_story_names_whose_rules_change(tmp_path: Path) -> None:
+    demo = make_demo(tmp_path)
+    to_stage(demo, 8)
+    assert demo.stage == 4
+    assert texts.STORY_ADAPT.format(which=texts.WHICH_PREVIOUS) in shown(demo)
+
+
+def _trace(*, explored: bool = False, subsumed: bool = False, ga: bool = False) -> StepTrace:
+    update = SetUpdate("previous", 0.0, [], 0.0, ["######"] if subsumed else [])
+    events = [GAEvent([], 0)] if ga else []
+    return StepTrace("100000", [], [], [0.0, 0.0], 1, explored, 0.0, False, [update], events)
+
+
+def test_stage_five_only_tells_what_happened() -> None:
+    assert story_lines(_trace(subsumed=True), 5) == (texts.STORY_SUBSUMPTION,)
+    assert story_lines(_trace(ga=True), 5) == (texts.STORY_GA,)
+    assert story_lines(_trace(ga=True, subsumed=True), 5) == (
+        texts.STORY_GA,
+        texts.STORY_SUBSUMPTION,
+    )
+
+
+def test_random_choice_is_not_called_the_best() -> None:
+    assert story_lines(_trace(explored=True), 3) == (texts.STORY_ESTIMATE, texts.STORY_EXPLORED)
+    assert story_lines(_trace(), 3) == (texts.STORY_ESTIMATE, texts.STORY_GREEDY)
 
 
 def test_no_ga_story_without_ga(tmp_path: Path) -> None:
     demo = make_demo(tmp_path)
     to_stage(demo, 4)
     assert demo.last_stage == 4
-    assert texts.STAGE_STORY[5][0] not in shown(demo)
+    assert texts.STORY_GA not in shown(demo)
 
 
 def test_story_survives_reset(tmp_path: Path) -> None:
     demo = make_demo(tmp_path)
     to_stage(demo, 3, prepared=False)
     demo.handle(Command.RESET)
-    text = shown(demo)
-    assert all(lines[0] not in text for lines in texts.STAGE_STORY.values())
+    assert texts.STORY_ESTIMATE not in shown(demo)
 
 
 def test_stage_two_has_no_orphan_headers_when_expanded(tmp_path: Path) -> None:
@@ -244,7 +275,7 @@ def test_no_story_and_all_columns_outside_the_step_mode(tmp_path: Path) -> None:
         demo.tick()
     text = shown(demo)
     assert set(texts.COLUMN_NAMES) <= set(text.splitlines())
-    assert all(lines[0] not in text for lines in texts.STAGE_STORY.values())
+    assert texts.STORY_ESTIMATE not in text and texts.STORY_COMPARE not in text
 
 
 def test_why_step_explains_instability(tmp_path: Path) -> None:
@@ -262,9 +293,11 @@ def test_why_step_explains_instability(tmp_path: Path) -> None:
             assert line in text, line
     for line in texts.WHY_CLOSING:
         assert line in text
-    for fact in ("13 von 24", "289,8", "289,7", "73 %", "20 %", "50 bis 77"):
+    for fact in ("13 von 24", "289,8", "289,7", "73 %", "20 %", "5 von 5", "2 von 5"):
         assert fact in text, fact
     assert "kann das nicht" not in text
+    # Im gezeigten Agenten gibt es genaue Regeln (Fehler < 10), anderes darf nicht dastehen.
+    assert "keine Regel gilt als genau" not in text and "50 bis 77" not in text
 
 
 def test_back_from_why_restores_the_trained_agent(tmp_path: Path) -> None:
@@ -280,3 +313,8 @@ def test_back_from_why_restores_the_trained_agent(tmp_path: Path) -> None:
     demo.handle(Command.NEXT)
     demo.handle(Command.BACK)
     assert demo.screen is Screen.RULES
+
+
+def test_fitness_is_called_trust_everywhere() -> None:
+    assert "Vertrauen (Fitness)" in texts.RULES_ALL_TOGETHER
+    assert any("Vertrauen (Fitness)" in item for item in texts.LCS_STRENGTHS)

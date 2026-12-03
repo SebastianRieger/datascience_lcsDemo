@@ -75,6 +75,32 @@ def visible_columns(stage: int) -> tuple[int, ...]:
     return (0, 2, 3) if stage == 3 else (0, 1, 2, 3)
 
 
+def story_lines(trace: StepTrace, stage: int) -> tuple[str, ...]:
+    """Die Sätze zur Stufe. Sie behaupten nur, was im Protokoll dieses Schritts steht."""
+    if stage <= 2:
+        return texts.STAGE_STORY[stage]
+    if stage == 3:
+        choice = texts.STORY_EXPLORED if trace.explored else texts.STORY_GREEDY
+        return (texts.STORY_ESTIMATE, choice)
+    if stage == 4:
+        targets = {update.target for update in trace.updates}
+        if not targets:
+            return texts.STORY_NO_UPDATE
+        if len(targets) > 1:
+            which = texts.WHICH_BOTH
+        else:
+            which = texts.WHICH_PREVIOUS if "previous" in targets else texts.WHICH_CURRENT
+        return (texts.STORY_COMPARE, texts.STORY_ADAPT.format(which=which))
+    lines = []
+    if trace.ga_events:
+        lines.append(texts.STORY_GA)
+    if any(update.subsumed for update in trace.updates) or any(
+        event.subsumed_by_parent for event in trace.ga_events
+    ):
+        lines.append(texts.STORY_SUBSUMPTION)
+    return tuple(lines)
+
+
 def condition_text(condition: str) -> str:
     return describe_condition(condition) or texts.NO_STATE
 

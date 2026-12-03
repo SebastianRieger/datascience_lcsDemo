@@ -16,6 +16,7 @@ from lcs_demo.ui.view_model import (
     event_lines,
     match_blocks,
     number,
+    story_lines,
     update_views,
     visible_columns,
 )
@@ -69,7 +70,7 @@ def draw_story(canvas: Canvas, demo: Demo) -> None:
     """Im Schrittmodus: was in dieser Stufe passiert, in einfachen Worten."""
     if demo.mode is not Mode.STEP or demo.trace is None or demo.stage < 1:
         return
-    for index, line in enumerate(texts.STAGE_STORY[demo.stage]):
+    for index, line in enumerate(story_lines(demo.trace, demo.stage)):
         font = "bold" if index == 0 else "sans"
         canvas.text(16, 598 + index * 34, line, font, 22, max_width=RIGHT - 16)
 
