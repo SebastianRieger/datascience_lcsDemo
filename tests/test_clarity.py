@@ -95,10 +95,10 @@ def test_presentation_explains_the_bits_second(tmp_path: Path) -> None:
     assert (demo.presentation_step, demo.screen) == (2, Screen.BITS)
     assert demo.session.env.observe() == "110101"
     demo.handle(Command.NEXT)
-    assert (demo.mode, demo.prepared) == (Mode.STEP, True)
+    assert (demo.presentation_step, demo.mode) == (3, Mode.TRAINED)
     for _ in range(9):
         demo.handle(Command.NEXT)
-    assert (demo.presentation_step, demo.screen) == (7, Screen.SUMMARY)
+    assert (demo.presentation_step, demo.screen) == (6, Screen.SUMMARY)
 
 
 def test_update_lists_the_fittest_rules_first() -> None:
@@ -281,36 +281,36 @@ def test_no_story_and_all_columns_outside_the_step_mode(tmp_path: Path) -> None:
 def test_why_step_explains_instability(tmp_path: Path) -> None:
     demo = make_demo(tmp_path)
     demo.handle(Command.PRESENTATION)
-    for _ in range(4):
+    for _ in range(3):
         demo.handle(Command.NEXT)
     assert demo.screen is Screen.WHY
     text = shown(demo)
     assert texts.WHY_TITLE in text.splitlines()
-    kinds = {texts.WHY_MEASURED, texts.WHY_INTERPRETED, texts.WHY_MIXED}
-    for heading, lines, kind in texts.WHY_POINTS:
-        assert kind in kinds and kind in text.splitlines()
-        for line in (heading, *lines):
+    assert len(texts.WHY_CARDS) == 4
+    for heading, figure, lines in texts.WHY_CARDS:
+        for line in (heading, figure, *lines):
             assert line in text, line
     for line in texts.WHY_CLOSING:
         assert line in text
-    for fact in ("13 von 24", "289,8", "289,7", "73 %", "20 %", "5 von 5", "2 von 5"):
+    for fact in ("13 von 24", "289,8", "289,7", "73 %", "20 %", "5 von 5"):
         assert fact in text, fact
+    assert "gemessen" not in text.lower() and "Deutung" not in text
+    # Nicht belegte Erklärungen müssen als Vermutung erkennbar bleiben.
+    assert text.count("vermutlich") == 2
     assert "kann das nicht" not in text
-    # Im gezeigten Agenten gibt es genaue Regeln (Fehler < 10), anderes darf nicht dastehen.
     assert "keine Regel gilt als genau" not in text and "50 bis 77" not in text
 
 
 def test_back_from_why_restores_the_trained_agent(tmp_path: Path) -> None:
     demo = make_demo(tmp_path)
     demo.handle(Command.PRESENTATION)
-    for _ in range(4):
+    for _ in range(3):
         demo.handle(Command.NEXT)
     demo.handle(Command.BACK)
-    assert (demo.presentation_step, demo.screen, demo.mode) == (4, Screen.MAIN, Mode.TRAINED)
+    assert (demo.presentation_step, demo.screen, demo.mode) == (3, Screen.MAIN, Mode.TRAINED)
     assert texts.CURVE_STORED in shown(demo)
-    for _ in range(2):
+    for _ in range(3):
         demo.handle(Command.NEXT)
-    demo.handle(Command.NEXT)
     demo.handle(Command.BACK)
     assert demo.screen is Screen.RULES
 

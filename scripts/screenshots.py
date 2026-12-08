@@ -53,11 +53,10 @@ SHOTS: dict[str, Callable[[Demo], None]] = {
     "regeln_alle": after(Command.RULES, Command.EXPAND),
     "vortrag1_zufall": presentation(1, ticks=30),
     "vortrag2_bits": presentation(2),
-    "vortrag3_schritt": presentation(3, *[Command.SPACE] * 9),
-    "vortrag4_trainiert": presentation(4, ticks=400),
-    "vortrag5_warum": presentation(5),
-    "vortrag6_regeln": presentation(6),
-    "vortrag7_fazit": presentation(7),
+    "vortrag3_trainiert": presentation(3, ticks=400),
+    "vortrag4_warum": presentation(4),
+    "vortrag5_regeln": presentation(5),
+    "vortrag6_fazit": presentation(6),
 }
 
 

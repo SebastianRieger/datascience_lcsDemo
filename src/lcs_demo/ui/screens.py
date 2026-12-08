@@ -102,26 +102,18 @@ def _draw_help(canvas: Canvas) -> None:
 
 
 def _draw_why(canvas: Canvas) -> None:
-    canvas.text(64, 64, texts.WHY_INTRO, "bold", 22, max_width=1152)
-    for index, (heading, lines, kind) in enumerate(texts.WHY_POINTS):
-        y = 112 + index * 108
-        canvas.text(64, y, heading, "bold", 22)
-        measured = kind == texts.WHY_MEASURED
-        canvas.text(
-            1216,
-            y + 2,
-            kind,
-            "bold" if measured else "sans",
-            20,
-            style.TEXT if measured else style.TEXT_MUTED,
-            anchor="topright",
-        )
+    """Vier Gründe als Kacheln im 2×2-Raster, darunter das Ergebnis."""
+    canvas.text(64, 70, texts.WHY_INTRO, size=22, max_width=1152)
+    for index, (heading, figure, lines) in enumerate(texts.WHY_CARDS):
+        row, column = divmod(index, 2)
+        left, top = 64 + column * 588, 118 + row * 214
+        canvas.rect(left, top, 564, 194, style.GRID, line=2)
+        canvas.text(left + 24, top + 16, heading, "bold", 22, max_width=516)
+        canvas.text(left + 24, top + 54, figure, "bold", 40, max_width=516)
         for number_, line in enumerate(lines):
-            canvas.text(64, y + 34 + number_ * 30, line, size=20, max_width=1152)
-    canvas.line((64, 548), (1216, 548), style.GRID, 2)
-    for index, line in enumerate(texts.WHY_CLOSING):
-        font = "bold" if index == 0 else "sans"
-        canvas.text(64, 564 + index * 32, line, font, 20, max_width=1152)
+            canvas.text(left + 24, top + 118 + number_ * 30, line, size=20, max_width=516)
+    canvas.text(64, 574, texts.WHY_CLOSING[0], "bold", 24, max_width=1152)
+    canvas.text(64, 618, texts.WHY_CLOSING[1], size=20, max_width=1152)
 
 
 def _draw_parameters(canvas: Canvas, demo: Demo) -> None:

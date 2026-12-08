@@ -32,7 +32,7 @@ CRASH_PAUSE = 45  # Bilder, die ein Absturz stehen bleibt
 TRAINING_TIME = 0.008  # Sekunden je Bild für das Training im Hintergrund
 TRAINING_CHUNK = 20  # Entscheidungen zwischen zwei Zeitprüfungen
 LIVE_PIPE_CAP = 20  # Bewertungsgrenze der Live-Kurve
-PRESENTATION_STEPS = 7
+PRESENTATION_STEPS = 6
 BITS_STATE = "110101"  # Beispiel für die Erklärung
 BITS_SEARCH_FRAMES = 2000
 
@@ -325,16 +325,16 @@ class Demo:
         self.explore = False
         self._speed = SPEEDS.index(1)
         step = self.presentation_step
-        self.prepared = step == 3
-        self._start({1: Mode.RANDOM, 3: Mode.STEP}.get(step or 1, Mode.TRAINED))
+        self.prepared = False
+        self._start(Mode.RANDOM if step == 1 else Mode.TRAINED)
         if step == 2:
             self._fly_to(BITS_STATE)
             self.screen = Screen.BITS
-        elif step == 5:
+        elif step == 4:
             self.screen = Screen.WHY
-        elif step == 6:
+        elif step == 5:
             self.screen = Screen.RULES
-        elif step == 7:
+        elif step == 6:
             self.screen = Screen.SUMMARY
 
     def _fly_to(self, state: str) -> None:

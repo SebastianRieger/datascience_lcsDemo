@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from lcs_demo.ui.controller import Command, Demo, Mode, Screen
-from lcs_demo.ui.scenarios import DEMO_SEED, PREPARED_SEED
+from lcs_demo.ui.scenarios import DEMO_SEED
 from lcs_demo.xcs.persistence import load_population
 
 ASSETS = Path(__file__).parent.parent / "assets"
@@ -84,27 +84,34 @@ def test_presentation_steps_start_identically(tmp_path: Path) -> None:
     assert (d.presentation_step, d.mode) == (1, Mode.RANDOM)
     d.handle(Command.NEXT)
     d.handle(Command.NEXT)
-    assert (d.mode, d.prepared, d.seed) == (Mode.STEP, True, PREPARED_SEED)
+    assert (d.presentation_step, d.mode, d.prepared) == (3, Mode.TRAINED, False)
     first = (d.snapshot, population(d))
-    d.handle(Command.SPACE)
-    d.handle(Command.SPACE)
+    run(d, 20)
     d.handle(Command.NEXT)
-    assert d.mode is Mode.TRAINED
     d.handle(Command.BACK)
     assert (d.snapshot, population(d)) == first and d.trace is None
+
+
+def test_presentation_has_no_step_mode(tmp_path: Path) -> None:
+    d = demo(tmp_path)
+    d.handle(Command.PREPARED)
+    d.handle(Command.PRESENTATION)
+    for _ in range(10):
+        assert d.mode is not Mode.STEP and not d.prepared
+        d.handle(Command.NEXT)
 
 
 def test_presentation_ends_with_why_rules_and_summary(tmp_path: Path) -> None:
     d = demo(tmp_path)
     d.handle(Command.PRESENTATION)
-    for _ in range(4):
+    for _ in range(3):
         d.handle(Command.NEXT)
-    assert (d.presentation_step, d.screen) == (5, Screen.WHY)
+    assert (d.presentation_step, d.screen) == (4, Screen.WHY)
     d.handle(Command.NEXT)
-    assert (d.presentation_step, d.screen) == (6, Screen.RULES)
+    assert (d.presentation_step, d.screen) == (5, Screen.RULES)
     d.handle(Command.NEXT)
     d.handle(Command.NEXT)
-    assert (d.presentation_step, d.screen) == (7, Screen.SUMMARY)
+    assert (d.presentation_step, d.screen) == (6, Screen.SUMMARY)
 
 
 def test_arrows_outside_presentation_do_nothing(tmp_path: Path) -> None:
@@ -119,6 +126,7 @@ def test_space_on_summary_does_nothing(tmp_path: Path) -> None:
     d.handle(Command.PRESENTATION)
     for _ in range(5):
         d.handle(Command.NEXT)
+    assert d.screen is Screen.SUMMARY
     before = (d.snapshot, d.paused, d.screen)
     d.handle(Command.SPACE)
     run(d, 10)

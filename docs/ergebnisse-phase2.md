@@ -12,8 +12,7 @@
   Entscheidungen. M1 wurde nach neun gemessenen Varianten gewählt, jeweils anhand der
   Validierungs-Seeds. Die Test-Seeds wurden erst für diese Wahl benutzt.
 - Trainingsdauer M1, Seed 42: 200.000 Entscheidungen in 90 bis 142 s (je nach Parallellast).
-- Im Vortrag nicht sagen: „XCS lernt Flappy zuverlässig“. Die Lernkurve zeigt Spitzen und
-  Abstürze.
+- Die Lernkurve zeigt entsprechend Spitzen und Abstürze.
 
 Ab hier folgen die Messrunden in zeitlicher Reihenfolge.
 

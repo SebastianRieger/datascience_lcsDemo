@@ -109,9 +109,6 @@ TRAINING_DONE = "Training beendet. Die neue Population ist geladen, [R] stellt z
 SAVED = "Gespeichert: {path}"
 LOAD_ERROR = "Population nicht gefunden oder defekt: {detail}"
 
-# Vortragsmodus
-PROGRESS = "Vortrag {step}/7"
-
 # Hilfe: Taste und Wirkung
 HELP_TITLE = "Tasten"
 HELP = (
@@ -213,54 +210,43 @@ PARAMETERS_STORED = "Der gespeicherte Agent wurde mit p_explr = {value} trainier
 
 # Vortragsschritt: warum der Agent nicht stabil lernt (Zahlen: docs/ergebnisse-phase2.md)
 WHY_TITLE = "Warum verlernt der Agent?"
-WHY_INTRO = (
-    "Der gezeigte Agent ist ein ausgewählter Zwischenstand. "
-    "Bei weiterem Training verliert XCS ihn wieder."
-)
-WHY_MEASURED = "gemessen"
-WHY_INTERPRETED = "Deutung"
-WHY_MIXED = "Wirkung gemessen, Erklärung Deutung"
-WHY_POINTS = (
+WHY_INTRO = "Der gezeigte Agent ist ein ausgewählter Zwischenstand."
+# Je Kachel: Überschrift, Kernaussage in groß, zwei Zeilen Erklärung.
+WHY_CARDS = (
     (
         "Die Regeln lernen immer weiter",
+        "schwankt weiter",
         (
-            "Jede Entscheidung ändert Erwartung, Fehler und Vertrauen der Regeln.",
-            "Auch wenn ab der Hälfte des Trainings weder GA noch Exploration laufen, "
-            "schwankt das Verhalten weiter.",
+            "auch ohne GA und Exploration,",
+            "denn jedes Update ändert die Werte.",
         ),
-        WHY_MEASURED,
     ),
     (
-        "Zwei Aktionen liegen fast gleichauf",
+        "Zwei Aktionen fast gleichauf",
+        "289,8 : 289,7",
         (
-            "Zum Beispiel 289,8 zu 289,7: Eine winzige Änderung dreht die Wahl.",
-            "Dreht man die gespeicherte Strategie in einem einzigen Zustand um, "
+            "Kippt die Wahl in nur einem Zustand,",
             "fallen 13 von 24 Varianten unter 50 Rohre.",
         ),
-        WHY_MEASURED,
     ),
     (
-        "Sechs Fragen vergröbern die Welt",
+        "Sechs Bits sind grob",
+        "24 Zustände",
         (
-            "Gleiche Regel, gleiche Aktion, verschiedene Ergebnisse: Der Fehler bleibt oft hoch.",
-            "Viele Regeln liegen dann über der Grenze, bis zu der eine Regel als genau gilt "
-            "(Fehler unter 10).",
+            "Verschiedene Lagen sehen gleich aus,",
+            "der Fehler bleibt vermutlich deshalb hoch.",
         ),
-        WHY_INTERPRETED,
     ),
     (
-        "Allgemeine Regeln mischen Zustände",
+        "„#“ mischt vermutlich Zustände",
+        "20 % statt 73 %",
         (
-            "Ein „#“ heißt egal: Die Regel gilt auch dort, wo eine andere Aktion nötig ist.",
-            "Ohne „#“, Mutation und Subsumption erreichen 73 % der Bewertungen mindestens "
-            "50 Rohre, mit „#“ nur 20 %.",
+            "der Bewertungen erreichen 50 Rohre,",
+            "mit „#“ gegenüber ohne Verallgemeinerung.",
         ),
-        WHY_MIXED,
     ),
 )
 WHY_CLOSING = (
-    "Gemessen ist nur: Mit diesen sechs Bits und diesen Parametern lernt XCS hier nicht stabil.",
-    "Zum Vergleich eine Q-Tabelle auf denselben 24 Zuständen, Explore-Rate 0,1: "
-    "Die Aufgabe ist lösbar.",
-    "Stabil mit Mittelwert-Update in 5 von 5 Seeds, mit Lernrate 0,05 nur in 2 von 5.",
+    "Mit diesen sechs Bits und diesen Parametern lernt XCS hier nicht stabil.",
+    "Lösbar ist die Aufgabe: Eine Q-Tabelle mit Mittelwert-Update ist in 5 von 5 Seeds stabil.",
 )

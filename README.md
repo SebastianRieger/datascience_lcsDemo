@@ -1,33 +1,8 @@
 # XCS-Demo „Flappy“
 
-Interaktive Demo eines Learning Classifier Systems (XCS) für einen Hochschulvortrag.
+Interaktive Demo eines Learning Classifier Systems (XCS).
 Ein Agent lernt, durch Rohre zu fliegen. Die Demo zeigt, welche Regeln passen, wie
 entschieden wird und was sich nach dem Reward ändert.
-
-## Starten
-
-### Mit der .exe (Präsentationsrechner)
-
-`dist\lcs-demo.exe` auf den Rechner kopieren und doppelklicken. Es muss nichts installiert
-sein. Der Start dauert einige Sekunden.
-
-Die `.exe` liegt nicht im Repository. Sie wird so gebaut (siehe Installation):
-
-```powershell
-uv run python scripts/build_exe.py
-```
-
-Windows kann vor einer unsignierten `.exe` warnen. Deshalb vor dem Vortrag einmal auf dem
-Präsentationsrechner starten.
-
-### Aus dem Quellcode
-
-```powershell
-uv run lcs-demo                     # Fenster 1280×720
-uv run lcs-demo --size 1920x1080    # größeres Fenster
-```
-
-[F] schaltet auf Vollbild in der Auflösung des Bildschirms.
 
 ## Installation
 
@@ -41,6 +16,16 @@ uv run lcs-demo
 ```
 
 „uv is not recognized“ heißt: Das Terminal wurde vor der Installation geöffnet. Neu starten.
+
+## Starten
+
+```powershell
+uv run lcs-demo                     # Fenster 1280×720
+uv run lcs-demo --size 1920x1080    # größeres Fenster
+```
+
+[F] schaltet auf Vollbild. Eine eigenständige `.exe` (ohne Installation lauffähig) erzeugt
+`uv run python scripts/build_exe.py` unter `dist\lcs-demo.exe`.
 
 ## Tasten
 
@@ -65,36 +50,19 @@ uv run lcs-demo
 | H | Hilfe |
 | Esc | Überlagerung schließen, sonst beenden |
 
-## Vortragsmodus
+## Ansichten
 
-[V] einschalten, dann mit → weiter. Jeder Schritt beginnt immer im selben Zustand.
+**Vortragsmodus** ([V], dann → und ←) führt in sechs Schritten durch die Demo: Zufallsagent,
+Zustandsbits, trainierter Agent, Grenzen des Lernens, gelernte Regeln, Fazit.
 
-| Schritt | Bildschirm | Was zu sagen und zu tun ist |
-|---|---|---|
-| 1 | Zufallsagent | Ohne Lernen stürzt er sofort ab |
-| 2 | Zustandsbits | Sechs Ja/Nein-Fragen an einem Beispiel |
-| 3 | Schrittmodus, vorbereitet | Je Leertaste eine Stufe, siehe unten |
-| 4 | Trainierter Agent | Er fliegt; unten der Trainingsverlauf mit Spitzen und Abstürzen |
-| 5 | Warum verlernt der Agent? | Vier Gründe, je mit „gemessen“ oder „Deutung“, siehe `docs/ergebnisse-phase2.md` |
-| 6 | Gelernte Regeln | Drei Regeln und ein gerechnetes Beispiel; [M] zeigt alle |
-| 7 | Fazit | Stärken und Schwächen gegenüber neuronalen Netzen |
+**Schrittmodus** ([2], mit vorbereiteter Population [P]) zeigt eine Entscheidung in Stufen: Zustand → passende Regeln → Vorhersage und
+Aktion → Reward und Update → GA (nur wenn ausgelöst). [P] lädt eine **vorbereitete, nicht
+gelernte** Population: Regeln wurden entfernt und GA-Zeitstempel zurückgesetzt, damit Covering
+und GA sofort sichtbar werden.
 
-**Stufen im Schrittmodus:** Zustand → passende Regeln → Vorhersage und Aktion → Reward und
-Update → GA (nur wenn ausgelöst). Unten steht je Stufe ein Satz in einfachen Worten, und die
-Zahlenspalten erscheinen erst, wenn sie gebraucht werden (Stufe 2 keine, Stufe 3 Erwartung,
-Vertrauen und Kopien, ab Stufe 4 auch der Fehler). In Schritt 3 zeigt die erste Entscheidung nach 2 Tastendrücken
-das Covering (noch ohne Update), die zweite nach 9 insgesamt Update und GA.
-
-**Ehrlich bleiben:**
-- Der gezeigte Agent ist ein **ausgewählter Zwischenstand**. XCS lernt diese Aufgabe nicht
-  stabil. „Lernt zuverlässig“ stimmt nicht.
-- Die Population in Schritt 2 ist **vorbereitet**, nicht gelernt: Regeln wurden entfernt und
-  GA-Zeitstempel zurückgesetzt, damit Covering und GA sofort sichtbar werden.
-- Warum der Agent nicht stabil lernt, erklärt Schritt 5. Nicht sagen: „XCS kann das nicht“. Gemessen ist
-  nur: Mit diesen sechs Bits und diesen Parametern lernt XCS hier nicht stabil.
-- Das Training per [T] liefert meist keinen guten Agenten und gehört nicht in den Vortrag.
-- Im trainierten Agenten liegen die beiden Vorhersagen oft fast gleichauf (z. B. 289,8 zu
-  289,7). Das ist kein Anzeigefehler, sondern der Grund für die Instabilität.
+**Trainierter Agent** zeigt einen **ausgewählten Zwischenstand** eines Trainingslaufs (siehe
+[Ergebnisse](#ergebnisse)). Die Vorhersagen beider Aktionen liegen dabei oft sehr nah
+beieinander.
 
 ## Begriffe in der Oberfläche
 
@@ -155,12 +123,13 @@ p_explr = 0,1**: 0,5 war zu hoch (siehe unten).
 ## Ergebnisse
 
 **6-Bit-Multiplexer** (Nachweis, dass der Kern lernt): 100 % richtige Antworten nach 10.000
-Problemen in allen 10 Seeds (gefordert: mindestens 95 % im Mittel).
+Problemen in allen 10 Seeds (Ziel: mindestens 95 % im Mittel).
 
 **Flappy:** Der gespeicherte Stand erreicht auf allen 20 Test-Seeds die Grenze von 200
-Rohren (gefordert: im Mittel mindestens 50). Der Zufallsagent schafft dort keines. Der Stand
+Rohren (Ziel: im Mittel mindestens 50). Der Zufallsagent schafft dort keines. Der Stand
 entstand nach 90.000 von 200.000 Entscheidungen; ein Trainingslauf dauert 90 bis 142 s. Bis
-zum Trainingsende geht die gute Strategie wieder verloren. Alle Messreihen:
+zum Trainingsende geht die gute Strategie wieder verloren; mit diesen sechs Bits und
+Parametern lernt XCS die Aufgabe nicht stabil. Alle Messreihen:
 [`docs/ergebnisse-phase2.md`](docs/ergebnisse-phase2.md).
 
 ### Warum Flappy nicht stabil gelernt wird

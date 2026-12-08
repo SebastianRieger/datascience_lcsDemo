@@ -59,7 +59,7 @@ VIEWS: dict[str, Callable[[Demo], None]] = {
     "training_laeuft": ticks(30, Command.MODE_TRAINED, Command.TRAIN),
     "gespeichert": press(Command.SAVE),
     "vortrag_bits": press(Command.PRESENTATION, Command.NEXT),
-    "vortrag": press(Command.PRESENTATION, Command.NEXT, Command.NEXT),
+    "vortrag_trainiert": press(Command.PRESENTATION, Command.NEXT, Command.NEXT),
     "hilfe": press(Command.HELP),
     "parameter": press(Command.PARAMETERS),
     "bits_start": press(Command.BITS),
@@ -68,8 +68,8 @@ VIEWS: dict[str, Callable[[Demo], None]] = {
     "bits_vorbereitet": press(Command.PREPARED, Command.SPACE, Command.BITS),
     "regeln": press(Command.RULES),
     "regeln_alle": press(Command.RULES, Command.EXPAND, Command.DOWN),
-    "vortrag_warum": press(Command.PRESENTATION, *[Command.NEXT] * 4),
-    "fazit": press(Command.PRESENTATION, *[Command.NEXT] * 6),
+    "vortrag_warum": press(Command.PRESENTATION, *[Command.NEXT] * 3),
+    "fazit": press(Command.PRESENTATION, *[Command.NEXT] * 5),
 }
 
 
