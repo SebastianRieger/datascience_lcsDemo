@@ -1,14 +1,15 @@
-# Gestaltung der Demo (Phase 4, Vorschlag zur Freigabe)
+# Gestaltung der Demo (Stand 08.12.2026)
 
 Richtung: ruhig, analytisch, wie ein Messinstrument. Heller Grund, wenige Farben, keine
-Verläufe, Partikel, Wackeleffekte oder Emojis. Begriffe wie im Auftrag (die Begriffsliste
-von Person 2 liegt nicht vor).
+Verläufe, Partikel, Wackeleffekte oder Emojis. Alltagswort zuerst, der Begriff aus dem Paper
+klein dahinter.
 
 ## Bildschirmaufbau
 
 ![Schrittmodus bei 1280×720](gestaltung/skizze_schrittmodus.png)
 
-Die Skizze ist in Originalgröße (1280×720) gezeichnet, mit Werten aus einem echten
+Die Skizze ist der frühe Entwurf; den aktuellen Stand zeigen die Bilder in `screenshots/`.
+Sie ist in Originalgröße (1280×720) gezeichnet, mit Werten aus einem echten
 Lernschritt der gespeicherten Population. 1920×1080 ist dasselbe Bild mal 1,5.
 
 | Bereich | Lage (1280×720) | Inhalt |
@@ -42,9 +43,28 @@ den Modusnamen, 24 px für den Zustand. In der Umsetzung stehen alle Zahlen in f
 
 | Modus | Regelpanel | Besonderheit |
 |---|---|---|
-| [1] Zufallsagent | Zustand, Aktion, Reward, Zähler „Rohre“ und „Abstürze“ | Begriffe für Person 1, keine Regeln |
-| [2] Schrittmodus | wie Skizze | Leertaste = eine Entscheidung |
+| [1] Zufallsagent | Zustand, Aktion, Reward, Zähler „Rohre“ und „Abstürze“ | keine Regeln |
+| [2] Schrittmodus | wie Skizze, deckt sich in bis zu 5 Stufen auf | Leertaste = nächste Stufe |
 | [3] Trainierter Agent | wie Skizze ohne Update und GA | läuft, ohne zu lernen |
+
+## Vortragsmodus [V]
+
+| Schritt | Bildschirm |
+|---|---|
+| 1 | Zufallsagent |
+| 2 | Zustandsbits |
+| 3 | Trainierter Agent mit Trainingsverlauf |
+| 4 | Warum verlernt der Agent? |
+| 5 | Gelernte Regeln |
+| 6 | Fazit |
+
+Der Schrittmodus gehört nicht zum Vortragsablauf; er ist über [2] und [P] erreichbar.
+
+## Ansicht „Warum verlernt der Agent?“
+
+Vier Kacheln (2×2), je mit Überschrift, einer großen Kernaussage und zwei Zeilen Erklärung,
+darunter das Ergebnis in einem Satz. Nicht eigens belegte Erklärungen tragen das Wort
+„vermutlich“. Quelle der Zahlen: `ergebnisse-phase2.md`.
 
 ## Ansicht „Gelernte Regeln“ [G]
 
@@ -67,25 +87,16 @@ vollständig gerechnetes Beispiel. Einzelne Regeln dürfen nicht gegeneinander a
 werden: 306 gegen 199 klingt deutlich, im Prediction Array liegen die beiden Aktionen
 unter der Lücke nur 8 bis 34 Punkte auseinander.
 
-## Fazit-Folie (Inhalt bitte abstimmen)
+## Fazit-Folie
 
 | | LCS (XCS) | Neuronale Netze |
 |---|---|---|
-| Stärken | Jede Entscheidung auf lesbare Regeln zurückführbar · 20 Regeln genügen hier · lernt Schritt für Schritt ohne Gradienten · jede Regel trägt Fehler und Fitness | lernt Merkmale selbst aus Rohdaten · skaliert auf Bilder und Sprache |
+| Stärken | Jede Entscheidung auf lesbare Regeln zurückführbar · wenige Regeln genügen · lernt Schritt für Schritt ohne Gradienten · jede Regel trägt Fehler und Fitness | lernt Merkmale selbst aus Rohdaten · skaliert auf Bilder und Sprache |
 | Schwächen | hier nicht stabil gelernt · empfindlich bei seltenem Reward · Zustandsbits muss ein Mensch entwerfen | Entscheidungen schwer nachvollziehbar · viele Daten und Rechenzeit |
 
-## Was die Skizze über die Demo zeigt
+## Beobachtungen zur Demo
 
-- Die beiden Werte im Prediction Array liegen oft fast gleichauf (hier 304,4 und 304,7).
-  Für die Vorführung wählt Phase 5 einen vorbereiteten Zustand mit deutlichem Unterschied.
-- Mit der gespeicherten Population tritt Covering praktisch nie auf (0 von 60 Schritten).
-  Dafür braucht der Schrittmodus die vorbereitete Population aus dem Auftrag.
-- [T] (im Hintergrund trainieren) wird keinen verlässlich guten Agenten liefern. Die Taste
-  bleibt, gehört aber nicht in den Vortragsablauf.
-
-## Offen
-
-1. Freigabe von Aufbau und Farben.
-2. Soll das Match Set eine eigene Farbe bekommen? Vorschlag: nein.
-3. Regelansicht mit Regelpaaren wie oben?
-4. Inhalt der Fazit-Folie.
+- Die beiden Werte im Prediction Array liegen oft fast gleichauf.
+- Mit der gespeicherten Population tritt Covering praktisch nie auf. Dafür gibt es die
+  vorbereitete Population ([P]).
+- [T] (im Hintergrund trainieren) liefert keinen verlässlich guten Agenten.

@@ -15,7 +15,9 @@ def sensor_end(bird_x: float, pipe_front: float) -> float:
     return max(pipe_front, bird_x + MIN_SENSOR_LENGTH)
 
 
-def draw_playfield(canvas: Canvas, snapshot: Snapshot, flappy: FlappyConfig) -> None:
+def draw_playfield(
+    canvas: Canvas, snapshot: Snapshot, flappy: FlappyConfig, bit_numbers: bool = False
+) -> None:
     scale = HEIGHT / flappy.world_height
 
     def x_at(world_x: float) -> float:
@@ -52,6 +54,14 @@ def draw_playfield(canvas: Canvas, snapshot: Snapshot, flappy: FlappyConfig) -> 
             )
             position += 12
     canvas.text(bird_x + 20, y_at(next_gap) - 24, texts.GAP_CENTER, color=style.TEXT_MUTED)
+    if bit_numbers:  # welche Linie zu welchem Bit gehört
+        levels = (next_gap - half, next_gap, next_gap + half)
+        for number, level in enumerate(levels, start=1):
+            label = texts.BIT.format(number=number)
+            canvas.text(
+                bird_x - 18, y_at(level), label, "bold",
+                anchor="midright",
+            )
 
     # Schwelle „Rohr nah“
     near = x_at(flappy.bird_x + flappy.near_distance)
@@ -59,6 +69,11 @@ def draw_playfield(canvas: Canvas, snapshot: Snapshot, flappy: FlappyConfig) -> 
     label_y = TOP + HEIGHT - 30
     canvas.text(near - 8, label_y, texts.NEAR, color=style.TEXT_MUTED, anchor="topright")
     canvas.text(near + 8, label_y, texts.FAR, color=style.TEXT_MUTED)
+    if bit_numbers:
+        label = texts.BIT.format(number=6)
+        canvas.text(
+            near, TOP + HEIGHT - 60, label, "bold", anchor="midbottom"
+        )
 
     size = 2 * flappy.bird_radius * scale
     canvas.rect(bird_x - size / 2, bird_y - size / 2, size, size, style.TEXT)

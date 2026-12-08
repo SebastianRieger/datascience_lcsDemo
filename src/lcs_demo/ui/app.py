@@ -33,6 +33,8 @@ KEYS = {
     pygame.K_s: Command.SAVE,
     pygame.K_h: Command.HELP,
     pygame.K_g: Command.RULES,
+    pygame.K_b: Command.BITS,
+    pygame.K_k: Command.PARAMETERS,
     pygame.K_m: Command.EXPAND,
     pygame.K_UP: Command.UP,
     pygame.K_DOWN: Command.DOWN,

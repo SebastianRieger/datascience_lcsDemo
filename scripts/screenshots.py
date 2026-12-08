@@ -38,21 +38,25 @@ SHOTS: dict[str, Callable[[Demo], None]] = {
     # Für Person 1: Spielfeld mit Sensoren, Zustand, Aktion, Reward.
     "person1_spielfeld": after(ticks=30),
     # Für Person 2: Match Set und Action Set markiert.
-    "person2_match_action_set": after(Command.MODE_STEP, Command.SPACE, Command.SPACE),
-    "person2_covering": after(Command.PREPARED, Command.SPACE),
-    "person2_ga": after(Command.PREPARED, Command.SPACE, Command.SPACE),
+    "person2_match_action_set": after(Command.MODE_STEP, *[Command.SPACE] * 7),
+    "person2_covering": after(Command.PREPARED, *[Command.SPACE] * 2),
+    "person2_stufe3": after(Command.PREPARED, *[Command.SPACE] * 3),
+    "person2_ga": after(Command.PREPARED, *[Command.SPACE] * 9),
     "modus1_zufall": after(ticks=75),
-    "modus2_schritt": after(Command.MODE_STEP, *[Command.SPACE] * 12),
-    "modus2_aufgeklappt": after(Command.MODE_STEP, Command.SPACE, Command.SPACE, Command.EXPAND),
+    "modus2_schritt": after(Command.MODE_STEP, *[Command.SPACE] * 48),
+    "modus2_aufgeklappt": after(Command.MODE_STEP, *[Command.SPACE] * 7, Command.EXPAND),
     "modus3_trainiert": after(Command.MODE_TRAINED, ticks=200),
     "training_laeuft": after(Command.TRAIN, ticks=1500),
     "hilfe": after(Command.HELP),
+    "parameter": after(Command.PARAMETERS),
+    "person1_zustandsbits": presentation(2),
     "regeln_alle": after(Command.RULES, Command.EXPAND),
     "vortrag1_zufall": presentation(1, ticks=30),
-    "vortrag2_schritt": presentation(2, Command.SPACE, Command.SPACE),
+    "vortrag2_bits": presentation(2),
     "vortrag3_trainiert": presentation(3, ticks=400),
-    "vortrag4_regeln": presentation(4),
-    "vortrag5_fazit": presentation(5),
+    "vortrag4_warum": presentation(4),
+    "vortrag5_regeln": presentation(5),
+    "vortrag6_fazit": presentation(6),
 }
 
 

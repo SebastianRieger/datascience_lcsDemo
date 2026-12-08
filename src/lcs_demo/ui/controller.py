@@ -2,6 +2,7 @@
 
 import csv
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from enum import Enum, auto
 from pathlib import Path
@@ -22,7 +23,7 @@ from lcs_demo.ui.scenarios import (
 )
 from lcs_demo.ui.view_model import RulesView, rules_view, scroll_window
 from lcs_demo.xcs.agent import Learner, act, finish_episode, run_step
-from lcs_demo.xcs.persistence import save_population
+from lcs_demo.xcs.persistence import load_population, save_population
 from lcs_demo.xcs.trace import StepTrace
 
 SPEEDS = (0.25, 0.5, 1, 2, 4, 8)  # Physik-Frames je Bild
@@ -31,6 +32,9 @@ CRASH_PAUSE = 45  # Bilder, die ein Absturz stehen bleibt
 TRAINING_TIME = 0.008  # Sekunden je Bild für das Training im Hintergrund
 TRAINING_CHUNK = 20  # Entscheidungen zwischen zwei Zeitprüfungen
 LIVE_PIPE_CAP = 20  # Bewertungsgrenze der Live-Kurve
+PRESENTATION_STEPS = 6
+BITS_STATE = "110101"  # Beispiel für die Erklärung
+BITS_SEARCH_FRAMES = 2000
 
 
 class Mode(Enum):
@@ -44,6 +48,9 @@ class Screen(Enum):
     HELP = auto()
     RULES = auto()
     SUMMARY = auto()
+    BITS = auto()
+    PARAMETERS = auto()
+    WHY = auto()  # nur im Vortragsmodus: warum der Agent nicht stabil lernt
 
 
 class Command(Enum):
@@ -67,6 +74,8 @@ class Command(Enum):
     DOWN = auto()
     PREPARED = auto()
     CLOSE = auto()
+    BITS = auto()
+    PARAMETERS = auto()
 
 
 @dataclass(frozen=True)
@@ -85,6 +94,7 @@ class Demo:
         self.save_dir = save_dir
         self.flappy = load_flappy_config(population_file)
         self.stored = stored_session(population_file).learner  # unverändert behalten
+        self.trained_p_explr = load_population(population_file)[1].p_explr
         with curve_file.open(encoding="utf-8") as file:
             self.stored_curve = [
                 (int(row["decisions"]), float(row["mean_pipes"])) for row in csv.DictReader(file)
@@ -126,6 +136,7 @@ class Demo:
             )
         self.trace: StepTrace | None = None
         self.step_count = 0
+        self.stage = 0  # Schrittmodus: wie viel der letzten Entscheidung sichtbar ist
         self.paused = False
         self.expanded = False
         self.scroll = 0
@@ -234,7 +245,7 @@ class Demo:
     # ------------------------------------------------------------- Kommandos
 
     def handle(self, command: Command) -> None:
-        actions = {
+        actions: dict[Command, Callable[[], object]] = {
             Command.MODE_RANDOM: lambda: self._start(Mode.RANDOM),
             Command.MODE_STEP: lambda: self._start(Mode.STEP),
             Command.MODE_TRAINED: lambda: self._start(Mode.TRAINED),
@@ -255,6 +266,8 @@ class Demo:
             Command.DOWN: lambda: self._scroll_by(1),
             Command.PREPARED: self._toggle_prepared,
             Command.CLOSE: self._close,
+            Command.BITS: lambda: self._toggle_screen(Screen.BITS),
+            Command.PARAMETERS: lambda: self._toggle_screen(Screen.PARAMETERS),
         }
         actions[command]()
 
@@ -262,9 +275,30 @@ class Demo:
         if self.screen is not Screen.MAIN:
             return
         if self.mode is Mode.STEP:
-            self._learning_step()
+            self._next_stage()
         else:
             self.paused = not self.paused
+
+    @property
+    def last_stage(self) -> int:
+        """Stufe 5 gibt es nur, wenn GA oder Subsumption etwas getan haben."""
+        trace = self.trace
+        evolved = trace is not None and bool(
+            trace.ga_events or any(update.subsumed for update in trace.updates)
+        )
+        return 5 if evolved else 4
+
+    def _next_stage(self) -> None:
+        """1 Zustand, 2 Match Set, 3 Aktion, 4 Reward und Update, 5 GA.
+
+        Gelernt wird beim Übergang zu Stufe 1; danach wird nur aufgedeckt.
+        """
+        if self.trace is None or self.stage >= self.last_stage:
+            self._learning_step()
+            self.stage = 1
+        else:
+            self.stage += 1
+        self.expanded = False  # sonst bliebe die neue Stufe verdeckt
 
     def _toggle_presentation(self) -> None:
         if self.presentation_step is None:
@@ -276,7 +310,7 @@ class Demo:
     def _move_presentation(self, offset: int) -> None:
         if self.presentation_step is None:
             return
-        target = min(5, max(1, self.presentation_step + offset))
+        target = min(PRESENTATION_STEPS, max(1, self.presentation_step + offset))
         if target != self.presentation_step:
             self.presentation_step = target
             self._apply_presentation_step()
@@ -291,12 +325,25 @@ class Demo:
         self.explore = False
         self._speed = SPEEDS.index(1)
         step = self.presentation_step
-        self.prepared = step == 2
-        self._start({1: Mode.RANDOM, 2: Mode.STEP}.get(step or 1, Mode.TRAINED))
-        if step == 4:
-            self.screen = Screen.RULES
+        self.prepared = False
+        self._start(Mode.RANDOM if step == 1 else Mode.TRAINED)
+        if step == 2:
+            self._fly_to(BITS_STATE)
+            self.screen = Screen.BITS
+        elif step == 4:
+            self.screen = Screen.WHY
         elif step == 5:
+            self.screen = Screen.RULES
+        elif step == 6:
             self.screen = Screen.SUMMARY
+
+    def _fly_to(self, state: str) -> None:
+        """Den trainierten Agenten ohne Anzeige bis zu diesem Zustand fliegen lassen."""
+        for _ in range(BITS_SEARCH_FRAMES):
+            if self.session.env.observe() == state:
+                break
+            self._advance_frame()
+        self.snapshot = self._take_snapshot()
 
     def _reset(self) -> None:
         self.trainer = None

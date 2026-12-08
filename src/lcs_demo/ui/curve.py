@@ -3,15 +3,24 @@
 from lcs_demo import style
 from lcs_demo.ui import texts
 from lcs_demo.ui.canvas import Canvas
-from lcs_demo.ui.controller import LIVE_PIPE_CAP, Demo
+from lcs_demo.ui.controller import LIVE_PIPE_CAP, Demo, Mode
+from lcs_demo.ui.panel import draw_story
 
 LEFT, RIGHT, TOP, BASE = 70, 1264, 624, 694
 BUDGET = 200_000
 
 
 def draw_curve(canvas: Canvas, demo: Demo) -> None:
-    canvas.line((0, 582), (1280, 582), style.GRID, 2)
     trainer = demo.trainer
+    status = demo.message if demo.message != texts.CRASHED else ""
+    if trainer is None and demo.mode is not Mode.TRAINED:
+        # Die Kurve gehört zum dritten Vortragsteil; sonst nur die Meldung.
+        if demo.mode is Mode.STEP:
+            canvas.line((0, 582), (1280, 582), style.GRID, 2)
+            draw_story(canvas, demo)
+        canvas.text(RIGHT, 690, status, color=style.BASELINE, anchor="topright")
+        return
+    canvas.line((0, 582), (1280, 582), style.GRID, 2)
     if trainer is not None:
         points = [(row.decisions, row.mean_pipes) for row in trainer.evaluations]
         budget, highest, caption = trainer.spec.decisions, LIVE_PIPE_CAP, texts.CURVE_LIVE
@@ -21,7 +30,6 @@ def draw_curve(canvas: Canvas, demo: Demo) -> None:
     else:
         points = demo.stored_curve
         budget, highest, caption = BUDGET, 200, texts.CURVE_STORED
-        status = demo.message if demo.message != texts.CRASHED else ""
         marker = demo.stored.time if demo.trained is None else None
 
     canvas.text(LEFT + 8, 588, caption)

@@ -1,33 +1,8 @@
 # XCS-Demo „Flappy“
 
-Interaktive Demo eines Learning Classifier Systems (XCS) für einen Hochschulvortrag.
+Interaktive Demo eines Learning Classifier Systems (XCS).
 Ein Agent lernt, durch Rohre zu fliegen. Die Demo zeigt, welche Regeln passen, wie
 entschieden wird und was sich nach dem Reward ändert.
-
-## Starten
-
-### Mit der .exe (Präsentationsrechner)
-
-`dist\lcs-demo.exe` auf den Rechner kopieren und doppelklicken. Es muss nichts installiert
-sein. Der Start dauert einige Sekunden.
-
-Die `.exe` liegt nicht im Repository. Sie wird so gebaut (siehe Installation):
-
-```powershell
-uv run python scripts/build_exe.py
-```
-
-Windows kann vor einer unsignierten `.exe` warnen. Deshalb vor dem Vortrag einmal auf dem
-Präsentationsrechner starten.
-
-### Aus dem Quellcode
-
-```powershell
-uv run lcs-demo                     # Fenster 1280×720
-uv run lcs-demo --size 1920x1080    # größeres Fenster
-```
-
-[F] schaltet auf Vollbild in der Auflösung des Bildschirms.
 
 ## Installation
 
@@ -42,12 +17,22 @@ uv run lcs-demo
 
 „uv is not recognized“ heißt: Das Terminal wurde vor der Installation geöffnet. Neu starten.
 
+## Starten
+
+```powershell
+uv run lcs-demo                     # Fenster 1280×720
+uv run lcs-demo --size 1920x1080    # größeres Fenster
+```
+
+[F] schaltet auf Vollbild. Eine eigenständige `.exe` (ohne Installation lauffähig) erzeugt
+`uv run python scripts/build_exe.py` unter `dist\lcs-demo.exe`.
+
 ## Tasten
 
 | Taste | Wirkung |
 |---|---|
 | 1 / 2 / 3 | Zufallsagent / Schrittmodus / trainierter Agent |
-| Leertaste | Schrittmodus: ein Lernschritt. Sonst: Pause |
+| Leertaste | Schrittmodus: nächster Teilschritt. Sonst: Pause |
 | V | Vortragsmodus ein/aus |
 | → / ← | Vortragsmodus: nächster / voriger Schritt |
 | R | Reset |
@@ -56,6 +41,8 @@ uv run lcs-demo
 | T | im Hintergrund trainieren / abbrechen |
 | S | Population als JSON speichern (Ordner `saves`) |
 | G | gelernte Regeln |
+| B | Zustandsbits erklären |
+| K | wichtigste Parameter |
 | M | Match Set bzw. alle Regeln aufklappen |
 | ↑ / ↓ | aufgeklappte Liste blättern |
 | P | Schrittmodus mit vorbereiteter Population |
@@ -63,24 +50,34 @@ uv run lcs-demo
 | H | Hilfe |
 | Esc | Überlagerung schließen, sonst beenden |
 
-## Vortragsmodus (Person 3)
+## Ansichten
 
-[V] einschalten, dann mit → weiter. Jeder Schritt beginnt immer im selben Zustand.
+**Vortragsmodus** ([V], dann → und ←) führt in sechs Schritten durch die Demo: Zufallsagent,
+Zustandsbits, trainierter Agent, Grenzen des Lernens, gelernte Regeln, Fazit.
 
-| Schritt | Bildschirm | Was zu sagen und zu tun ist |
-|---|---|---|
-| 1 | Zufallsagent | Ohne Lernen stürzt er sofort ab |
-| 2 | Schrittmodus, vorbereitet | Leertaste 1: Covering. Leertaste 2: Update und GA |
-| 3 | Trainierter Agent | Er fliegt stabil; unten der Trainingsverlauf |
-| 4 | Gelernte Regeln | Drei Regeln und ein gerechnetes Beispiel; [M] zeigt alle |
-| 5 | Fazit | Stärken und Schwächen gegenüber neuronalen Netzen |
+**Schrittmodus** ([2], mit vorbereiteter Population [P]) zeigt eine Entscheidung in Stufen: Zustand → passende Regeln → Vorhersage und
+Aktion → Reward und Update → GA (nur wenn ausgelöst). [P] lädt eine **vorbereitete, nicht
+gelernte** Population: Regeln wurden entfernt und GA-Zeitstempel zurückgesetzt, damit Covering
+und GA sofort sichtbar werden.
 
-**Ehrlich bleiben:**
-- Der gezeigte Agent ist ein **ausgewählter Zwischenstand**. XCS lernt diese Aufgabe nicht
-  stabil. „Lernt zuverlässig“ stimmt nicht.
-- Die Population in Schritt 2 ist **vorbereitet**, nicht gelernt: Regeln wurden entfernt und
-  GA-Zeitstempel zurückgesetzt, damit Covering und GA sofort sichtbar werden.
-- Das Training per [T] liefert meist keinen guten Agenten und gehört nicht in den Vortrag.
+**Trainierter Agent** zeigt einen **ausgewählten Zwischenstand** eines Trainingslaufs (siehe
+[Ergebnisse](#ergebnisse)). Die Vorhersagen beider Aktionen liegen dabei oft sehr nah
+beieinander.
+
+## Begriffe in der Oberfläche
+
+Die Oberfläche nennt zuerst das Alltagswort, der Begriff aus dem Paper steht klein dahinter.
+
+| Oberfläche | Paper (Butz & Wilson 2001) |
+|---|---|
+| Passende Regeln | Match Set |
+| Regeln der gewählten Aktion | Action Set |
+| Vorhersage je Aktion | Prediction Array |
+| Erwartung | p (erwarteter Payoff) |
+| Fehler | ε |
+| Vertrauen | F (Fitness) |
+| Kopien | num (Numerosity) |
+| „egal“ | # |
 
 ## Wie es funktioniert
 
@@ -95,6 +92,8 @@ uv run lcs-demo
 | 5 | fällt schnell? (mehr als 4 Pixel je Frame) |
 | 6 | Rohr nah? (weniger als 90 Pixel) |
 
+In der Demo erklärt [B] jedes Bit mit der aktuellen Antwort und den Messwerten.
+
 Regelbedingungen nutzen `0`, `1` und `#` („egal“). Aktionen: nicht springen, springen.
 Entschieden wird alle 4 Frames.
 
@@ -107,6 +106,8 @@ und Ende der Episode. **Der Bonus auf Lückenhöhe gibt einen Teil der Lösung v
 N = 400, beta = 0,05, alpha = 0,1, epsilon_0 = 10, nu = 5, gamma = 0,71, theta_GA = 25,
 chi = 0,8, mu = 0,04, theta_del = 20, delta = 0,1, theta_sub = 20, p_hash = 0,33,
 p_explr = 0,5, beide Subsumptionen an. Abweichung von den Startwerten: beta (statt 0,2).
+Das sind die Werte des gespeicherten Stands. **Beim Lernen in der Demo ([E], [T]) gilt
+p_explr = 0,1**: 0,5 war zu hoch (siehe unten).
 
 ### Aufbau des Codes
 
@@ -122,13 +123,25 @@ p_explr = 0,5, beide Subsumptionen an. Abweichung von den Startwerten: beta (sta
 ## Ergebnisse
 
 **6-Bit-Multiplexer** (Nachweis, dass der Kern lernt): 100 % richtige Antworten nach 10.000
-Problemen in allen 10 Seeds (gefordert: mindestens 95 % im Mittel).
+Problemen in allen 10 Seeds (Ziel: mindestens 95 % im Mittel).
 
 **Flappy:** Der gespeicherte Stand erreicht auf allen 20 Test-Seeds die Grenze von 200
-Rohren (gefordert: im Mittel mindestens 50). Der Zufallsagent schafft dort keines. Der Stand
+Rohren (Ziel: im Mittel mindestens 50). Der Zufallsagent schafft dort keines. Der Stand
 entstand nach 90.000 von 200.000 Entscheidungen; ein Trainingslauf dauert 90 bis 142 s. Bis
-zum Trainingsende geht die gute Strategie wieder verloren. Alle Messreihen:
+zum Trainingsende geht die gute Strategie wieder verloren; mit diesen sechs Bits und
+Parametern lernt XCS die Aufgabe nicht stabil. Alle Messreihen:
 [`docs/ergebnisse-phase2.md`](docs/ergebnisse-phase2.md).
+
+### Warum Flappy nicht stabil gelernt wird
+
+- **Die Strategie ist empfindlich:** Dreht man in nur einem der 24 Zustände die Aktion um,
+  fallen 13 von 24 solchen Varianten unter 50 Rohre.
+- **Explore-Rate:** Eine Q-Tabelle auf denselben Zuständen erreicht mit 0,5 in 46 % der
+  Bewertungen 50 Rohre, mit 0,1 in 92 %. XCS: 11 % bzw. 20 %.
+- **Verallgemeinerung:** XCS ohne `#`, Crossover, Mutation und Subsumption (p_explr 0,1)
+  erreicht 73 %. Stabil nach der strengen Definition ist auch diese Variante nicht (0 von 5).
+
+Die Abbildungen zeigen die Läufe mit p_explr = 0,5.
 
 ![Lernkurve](docs/abbildungen/1_lernkurve.png)
 ![Population](docs/abbildungen/2_population.png)
@@ -147,6 +160,7 @@ uv run python scripts/train.py --variant M1 --output results/multi  # Seeds 0-4,
 uv run python scripts/figures.py     # Abbildungen (braucht die beiden Läufe davor)
 uv run python scripts/screenshots.py # Screenshots aller Ansichten
 uv run python scripts/rules.py       # gelernte Regeln als Text
+uv run python scripts/diagnose.py    # Ursachen der Instabilität, ca. 2 min
 ```
 
 ## Quelle und Grenzen

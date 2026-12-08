@@ -1,6 +1,6 @@
 """Reproduzierbare Startzustände der Demo."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +17,9 @@ DEMO_SEED = 42
 # Unterschied von mehr als 50 im Prediction Array zeigt.
 PREPARED_SEED = 43
 JUMP = 1
+# Explore-Rate beim Lernen in der Demo ([E], [T]). Gemessen in der fünften Runde, siehe
+# docs/ergebnisse-phase2.md. Der gespeicherte Stand wurde noch mit 0,5 trainiert.
+DEMO_P_EXPLR = 0.1
 
 
 @dataclass
@@ -32,6 +35,7 @@ class Session:
 def stored_session(population_file: Path, seed: int = DEMO_SEED) -> Session:
     """Die gespeicherte Population in ihrer Umgebung, mit festem Seed."""
     learner, config = load_population(population_file)
+    config = replace(config, p_explr=DEMO_P_EXPLR)
     rng = np.random.default_rng(seed)
     return Session(learner, config, FlappyEnv(rng, load_flappy_config(population_file)), rng)
 

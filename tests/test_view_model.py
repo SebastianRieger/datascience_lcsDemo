@@ -3,12 +3,14 @@ from helpers import make_classifier, rng
 from test_agent import MULTI_STEP, ScriptEnvironment, script_population
 
 from lcs_demo.env.flappy import FlappyEnv
+from lcs_demo.ui import texts
 from lcs_demo.ui.view_model import (
     event_lines,
     match_blocks,
     number,
     scroll_window,
     update_views,
+    visible_columns,
 )
 from lcs_demo.xcs.agent import Learner, act, run_step
 from lcs_demo.xcs.config import Config
@@ -33,8 +35,8 @@ def test_jump_block_comes_first_and_is_sorted_by_fitness() -> None:
     jump, stay = match_blocks(trace_of(POPULATION))
     assert (jump.action, stay.action) == (1, 0)
     assert jump.chosen and not stay.chosen
-    assert [row.numerosity for row in jump.rows] == [6, 5, 4]
-    assert jump.rest is not None and jump.rest.count == 3 and stay.rest is None
+    assert [row.numerosity for row in jump.rows] == [6, 5]
+    assert jump.rest is not None and jump.rest.count == 4 and stay.rest is None
 
 
 def test_rest_row_keeps_prediction_array_reproducible() -> None:
@@ -56,7 +58,7 @@ def test_covered_rules_are_marked() -> None:
     learner = Learner()
     trace = run_step(learner, FlappyEnv(rng()), Config(N=400), rng(), explore=False)
     assert all(row.covered for block in match_blocks(trace) for row in block.rows)
-    assert any(line.startswith("Covering: 2 neue Regeln") for line in event_lines(trace))
+    assert any(line.startswith("Neue Regeln erfunden (Covering): 2") for line in event_lines(trace))
 
 
 def test_formulas_for_previous_and_final_step() -> None:
@@ -64,9 +66,9 @@ def test_formulas_for_previous_and_final_step() -> None:
     run_step(learner, env, MULTI_STEP, generator, explore=False)
     second = run_step(learner, env, MULTI_STEP, generator, explore=False)
     previous, current = update_views(second, MULTI_STEP.gamma)
-    assert previous.title == "Update im vorigen Action Set"
+    assert previous.title == texts.UPDATE_PREVIOUS
     assert previous.formula == "P = r + γ · max PA = 0 + 0,71 · 500,0 = 355,0"
-    assert current.title == "Update im aktuellen Action Set (Episodenende)"
+    assert current.title == texts.UPDATE_CURRENT
     assert current.formula == "P = r = 1000,0"
     assert previous.total == 1 and previous.rows[0].after.prediction == pytest.approx(151.0)
 
@@ -74,7 +76,8 @@ def test_formulas_for_previous_and_final_step() -> None:
 def test_event_line_for_ga() -> None:
     trace = trace_of(POPULATION)
     with_ga = StepTrace(**{**trace.__dict__, "ga_events": [GAEvent(POPULATION[:2], 1)]})
-    assert "GA ausgelöst: 2 Nachkommen, davon 1 subsumiert" in event_lines(with_ga)
+    expected = "Neue Regeln durch Kreuzung und Mutation (GA): 2 Nachkommen, davon 1 subsumiert"
+    assert expected in event_lines(with_ga)
 
 
 @pytest.mark.parametrize(("offset", "expected"), [(-3, 0), (0, 0), (4, 4), (99, 20)])
@@ -84,3 +87,9 @@ def test_scroll_is_clamped(offset: int, expected: int) -> None:
 
 def test_scroll_with_short_list() -> None:
     assert scroll_window(5, 3, 10) == 0
+
+
+def test_visible_columns_by_stage() -> None:
+    assert visible_columns(1) == visible_columns(2) == ()
+    assert visible_columns(3) == (0, 2, 3)
+    assert visible_columns(4) == visible_columns(5) == (0, 1, 2, 3)
