@@ -290,9 +290,8 @@ def test_why_step_explains_instability(tmp_path: Path) -> None:
     for heading, figure, lines in texts.WHY_CARDS:
         for line in (heading, figure, *lines):
             assert line in text, line
-    for line in texts.WHY_CLOSING:
-        assert line in text
-    for fact in ("13 von 24", "289,8", "289,7", "73 %", "20 %", "5 von 5"):
+    assert texts.WHY_CLOSING in text
+    for fact in ("13 von 24", "289,8", "289,7", "73 %", "20 %"):
         assert fact in text, fact
     assert "gemessen" not in text.lower() and "Deutung" not in text
     # Nicht belegte Erklärungen müssen als Vermutung erkennbar bleiben.

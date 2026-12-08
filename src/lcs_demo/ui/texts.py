@@ -217,7 +217,7 @@ WHY_CARDS = (
         "Die Regeln lernen immer weiter",
         "schwankt weiter",
         (
-            "auch ohne GA und Exploration,",
+            "auch ohne genetischen Algorithmus und Exploration,",
             "denn jedes Update ändert die Werte.",
         ),
     ),
@@ -238,15 +238,12 @@ WHY_CARDS = (
         ),
     ),
     (
-        "„#“ mischt vermutlich Zustände",
+        "Regeln übersehen vermutlich zu viel",
         "20 % statt 73 %",
         (
-            "der Bewertungen erreichen 50 Rohre,",
-            "mit „#“ gegenüber ohne Verallgemeinerung.",
+            "der Zwischentests schaffen 50 Rohre, wenn Regeln",
+            "einzelne Bits ignorieren dürfen („#“ = egal).",
         ),
     ),
 )
-WHY_CLOSING = (
-    "Mit diesen sechs Bits und diesen Parametern lernt XCS hier nicht stabil.",
-    "Lösbar ist die Aufgabe: Eine Q-Tabelle mit Mittelwert-Update ist in 5 von 5 Seeds stabil.",
-)
+WHY_CLOSING = "Mit diesen sechs Bits und diesen Parametern lernt XCS hier nicht stabil."
