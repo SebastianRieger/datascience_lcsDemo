@@ -112,8 +112,7 @@ def _draw_why(canvas: Canvas) -> None:
         canvas.text(left + 24, top + 54, figure, "bold", 40, max_width=516)
         for number_, line in enumerate(lines):
             canvas.text(left + 24, top + 118 + number_ * 30, line, size=20, max_width=516)
-    canvas.text(64, 574, texts.WHY_CLOSING[0], "bold", 24, max_width=1152)
-    canvas.text(64, 618, texts.WHY_CLOSING[1], size=20, max_width=1152)
+    canvas.text(64, 574, texts.WHY_CLOSING, "bold", 24, max_width=1152)
 
 
 def _draw_parameters(canvas: Canvas, demo: Demo) -> None:
